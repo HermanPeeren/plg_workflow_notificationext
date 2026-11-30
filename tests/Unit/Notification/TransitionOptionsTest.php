@@ -1,0 +1,136 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Yepr\Plugin\Workflow\Notificationext\Tests\Unit\Notification;
+
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+use Yepr\Plugin\Workflow\Notificationext\Notification\Delivery;
+use Yepr\Plugin\Workflow\Notificationext\Notification\TransitionOptions;
+
+/**
+ * The transition's options, as Joomla stores them, into settings.
+ */
+final class TransitionOptionsTest extends TestCase
+{
+    public function testMissingOptionsMeanNothingIsSent(): void
+    {
+        $options = TransitionOptions::fromArray([]);
+
+        self::assertFalse($options->enabled);
+        self::assertSame(Delivery::Message, $options->delivery);
+        self::assertSame('', $options->text);
+        self::assertSame([], $options->groups);
+        self::assertSame([], $options->users);
+        self::assertFalse($options->author);
+        self::assertFalse($options->modifier);
+        self::assertFalse($options->currentUser);
+    }
+
+    public function testStoredOptionsAreRead(): void
+    {
+        $options = TransitionOptions::fromArray([
+            'notification_send_mail'         => '1',
+            'notification_delivery'          => 'both',
+            'notification_text'              => "  Please check\n",
+            'notification_groups'            => ['4', '7'],
+            'notification_receivers'         => ['42', '43'],
+            'notification_send_author'       => '1',
+            'notification_send_modified'     => 1,
+            'notification_send_current_user' => true,
+        ]);
+
+        self::assertTrue($options->enabled);
+        self::assertSame(Delivery::Both, $options->delivery);
+        self::assertSame('Please check', $options->text);
+        self::assertSame([4, 7], $options->groups);
+        self::assertSame([42, 43], $options->users);
+        self::assertTrue($options->author);
+        self::assertTrue($options->modifier);
+        self::assertTrue($options->currentUser);
+    }
+
+    /**
+     * @return  iterable<string, array{mixed, bool}>
+     */
+    public static function flags(): iterable
+    {
+        yield 'string 1' => ['1', true];
+        yield 'string 0' => ['0', false];
+        yield 'int 1' => [1, true];
+        yield 'int 0' => [0, false];
+        yield 'true' => [true, true];
+        yield 'false' => [false, false];
+        yield 'empty' => ['', false];
+        yield 'null' => [null, false];
+        yield 'an array' => [['1'], false];
+        yield 'nonsense' => ['maybe', false];
+    }
+
+    #[DataProvider('flags')]
+    public function testFlags(mixed $value, bool $expected): void
+    {
+        self::assertSame($expected, TransitionOptions::fromArray(['notification_send_mail' => $value])->enabled);
+    }
+
+    /**
+     * @return  iterable<string, array{mixed, list<int>}>
+     */
+    public static function idLists(): iterable
+    {
+        yield 'nothing' => [null, []];
+        yield 'empty string' => ['', []];
+        yield 'one ID' => ['5', [5]];
+        yield 'one int' => [5, [5]];
+        yield 'a list' => [['3', '1', '2'], [3, 1, 2]];
+        yield 'duplicates once' => [['3', 3, '3'], [3]];
+        yield 'zero and negative dropped' => [['0', '-4', 2], [2]];
+        yield 'not a number dropped' => [['abc', '1 OR 1=1', '2.5', '9'], [9]];
+        yield 'core default of the group field' => ['0', []];
+    }
+
+    /**
+     * @param  list<int>  $expected
+     */
+    #[DataProvider('idLists')]
+    public function testIdLists(mixed $value, array $expected): void
+    {
+        self::assertSame($expected, TransitionOptions::ids($value));
+    }
+
+    public function testTextMustBeText(): void
+    {
+        self::assertSame('', TransitionOptions::fromArray(['notification_text' => ['a']])->text);
+    }
+
+    /**
+     * @return  iterable<string, array{mixed, Delivery}>
+     */
+    public static function deliveries(): iterable
+    {
+        yield 'message' => ['message', Delivery::Message];
+        yield 'email' => ['email', Delivery::Email];
+        yield 'both' => ['both', Delivery::Both];
+        yield 'upper case' => ['EMAIL', Delivery::Email];
+        yield 'missing: as before, a private message' => [null, Delivery::Message];
+        yield 'unknown' => ['pigeon', Delivery::Message];
+        yield 'not a string' => [['email'], Delivery::Message];
+    }
+
+    #[DataProvider('deliveries')]
+    public function testDelivery(mixed $value, Delivery $expected): void
+    {
+        self::assertSame($expected, TransitionOptions::fromArray(['notification_delivery' => $value])->delivery);
+    }
+
+    public function testWhatEachDeliverySends(): void
+    {
+        self::assertTrue(Delivery::Message->sendsMessage());
+        self::assertFalse(Delivery::Message->sendsEmail());
+        self::assertFalse(Delivery::Email->sendsMessage());
+        self::assertTrue(Delivery::Email->sendsEmail());
+        self::assertTrue(Delivery::Both->sendsMessage());
+        self::assertTrue(Delivery::Both->sendsEmail());
+    }
+}

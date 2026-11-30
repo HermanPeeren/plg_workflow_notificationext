@@ -1,0 +1,100 @@
+<?php
+
+/**
+ * @package     Yepr.Plugin
+ * @subpackage  Workflow.notificationext
+ *
+ * @copyright   Copyright (C) 2026 Yepr, Herman Peeren. All rights reserved.
+ * @license     GNU General Public License version 3 or later; see LICENSE.txt
+ */
+
+namespace Yepr\Plugin\Workflow\Notificationext\Notification;
+
+// phpcs:disable PSR1.Files.SideEffects
+\defined('_JEXEC') or die;
+// phpcs:enable PSR1.Files.SideEffects
+
+/**
+ * Who is notified of a transition, and how.
+ *
+ * Two steps, both plain decisions:
+ *
+ * 1. candidates(): the user IDs the transition's options point at: the chosen users,
+ *    the members of the chosen groups, the item's author and last modifier. Each user
+ *    once. The user who performed the transition only when "Send to current user" is
+ *    on: then always, otherwise never, also not as a member of a group, as the author
+ *    or as the last modifier.
+ * 2. plan(): of those users, who gets a private message and who an email, given the
+ *    delivery of the transition and what each user can receive.
+ */
+final class RecipientResolver
+{
+	/**
+	 * @param   TransitionOptions  $options       The transition's notification options
+	 * @param   Notice             $notice        The item and the user who performed the transition
+	 * @param   list<int>          $groupMembers  The (unblocked) members of the options' groups
+	 *
+	 * @return  list<int>  User IDs, in the order: users, group members, author, modifier, current user
+	 */
+	public static function candidates(TransitionOptions $options, Notice $notice, array $groupMembers): array
+	{
+		$ids = array_merge($options->users, $groupMembers);
+
+		if ($options->author) {
+			$ids[] = $notice->authorId;
+		}
+
+		if ($options->modifier) {
+			$ids[] = $notice->modifierId;
+		}
+
+		if ($options->currentUser) {
+			$ids[] = $notice->actorId;
+		}
+
+		$unique = [];
+
+		foreach ($ids as $id) {
+			if ($id <= 0) {
+				continue;
+			}
+
+			if ($id === $notice->actorId && !$options->currentUser) {
+				continue;
+			}
+
+			$unique[$id] = $id;
+		}
+
+		return array_values($unique);
+	}
+
+	/**
+	 * @param   list<Recipient>  $recipients  The candidates, as users
+	 * @param   Delivery         $delivery    The transition's delivery
+	 */
+	public static function plan(array $recipients, Delivery $delivery): Plan
+	{
+		$messages = [];
+		$emails   = [];
+		$seen     = [];
+
+		foreach ($recipients as $recipient) {
+			if (isset($seen[$recipient->id])) {
+				continue;
+			}
+
+			$seen[$recipient->id] = true;
+
+			if ($delivery->sendsMessage() && $recipient->canReceiveMessage()) {
+				$messages[] = $recipient;
+			}
+
+			if ($delivery->sendsEmail() && $recipient->canReceiveEmail()) {
+				$emails[] = $recipient;
+			}
+		}
+
+		return new Plan($messages, $emails);
+	}
+}

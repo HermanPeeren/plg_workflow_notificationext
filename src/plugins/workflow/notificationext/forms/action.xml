@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+	The notification actions of a transition, stored in the transition's options.
+
+	The field names are those of core's Workflow - Notification plugin, so a transition
+	set up for that plugin keeps its settings. Use one of the two plugins, not both.
+-->
+<form>
+	<fields name="options">
+		<fieldset name="notification" label="PLG_WORKFLOW_NOTIFICATIONEXT_FIELDSET_LABEL">
+			<field
+				name="notification_send_mail"
+				type="radio"
+				label="PLG_WORKFLOW_NOTIFICATIONEXT_SENDMAIL_LABEL"
+				layout="joomla.form.field.radio.switcher"
+				default="1"
+				filter="boolean"
+			>
+				<option value="0">JNO</option>
+				<option value="1">JYES</option>
+			</field>
+			<field
+				name="notification_delivery"
+				type="list"
+				label="PLG_WORKFLOW_NOTIFICATIONEXT_DELIVERY_LABEL"
+				description="PLG_WORKFLOW_NOTIFICATIONEXT_DELIVERY_DESC"
+				default="message"
+				filter="word"
+				showon="notification_send_mail:1"
+			>
+				<option value="message">PLG_WORKFLOW_NOTIFICATIONEXT_DELIVERY_MESSAGE</option>
+				<option value="email">PLG_WORKFLOW_NOTIFICATIONEXT_DELIVERY_EMAIL</option>
+				<option value="both">PLG_WORKFLOW_NOTIFICATIONEXT_DELIVERY_BOTH</option>
+			</field>
+			<field
+				name="notification_text"
+				type="textarea"
+				label="PLG_WORKFLOW_NOTIFICATIONEXT_ADDTEXT_LABEL"
+				description="PLG_WORKFLOW_NOTIFICATIONEXT_ADDTEXT_DESC"
+				rows="3"
+				filter="safehtml"
+				showon="notification_send_mail:1"
+			/>
+			<field
+				name="notification_groups"
+				type="usergrouplist"
+				label="PLG_WORKFLOW_NOTIFICATIONEXT_USERGROUP_LABEL"
+				description="PLG_WORKFLOW_NOTIFICATIONEXT_USERGROUP_DESC"
+				multiple="true"
+				layout="joomla.form.field.list-fancy-select"
+				filter="intarray"
+				showon="notification_send_mail:1"
+			/>
+			<field
+				name="notification_receivers"
+				type="sql"
+				label="PLG_WORKFLOW_NOTIFICATIONEXT_RECEIVERS_LABEL"
+				description="PLG_WORKFLOW_NOTIFICATIONEXT_RECEIVERS_DESC"
+				query="SELECT id, name FROM #__users WHERE block = 0 ORDER BY name ASC"
+				key_field="id"
+				value_field="name"
+				multiple="true"
+				layout="joomla.form.field.list-fancy-select"
+				filter="intarray"
+				showon="notification_send_mail:1"
+			/>
+			<field
+				name="notification_send_author"
+				type="radio"
+				label="PLG_WORKFLOW_NOTIFICATIONEXT_SEND_AUTHOR_LABEL"
+				description="PLG_WORKFLOW_NOTIFICATIONEXT_SEND_AUTHOR_DESC"
+				layout="joomla.form.field.radio.switcher"
+				default="1"
+				filter="boolean"
+				showon="notification_send_mail:1"
+			>
+				<option value="0">JNO</option>
+				<option value="1">JYES</option>
+			</field>
+			<field
+				name="notification_send_modified"
+				type="radio"
+				label="PLG_WORKFLOW_NOTIFICATIONEXT_SEND_MODIFIED_LABEL"
+				description="PLG_WORKFLOW_NOTIFICATIONEXT_SEND_MODIFIED_DESC"
+				layout="joomla.form.field.radio.switcher"
+				default="1"
+				filter="boolean"
+				showon="notification_send_mail:1"
+			>
+				<option value="0">JNO</option>
+				<option value="1">JYES</option>
+			</field>
+			<field
+				name="notification_send_current_user"
+				type="radio"
+				label="PLG_WORKFLOW_NOTIFICATIONEXT_SEND_CURRENT_USER_LABEL"
+				description="PLG_WORKFLOW_NOTIFICATIONEXT_SEND_CURRENT_USER_DESC"
+				layout="joomla.form.field.radio.switcher"
+				default="0"
+				filter="boolean"
+				showon="notification_send_mail:1"
+			>
+				<option value="0">JNO</option>
+				<option value="1">JYES</option>
+			</field>
+		</fieldset>
+	</fields>
+</form>

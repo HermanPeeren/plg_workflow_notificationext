@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<extension type="plugin" group="workflow" method="upgrade">
+	<name>plg_workflow_notificationext</name>
+	<author>Herman Peeren</author>
+	<creationDate>2026-11</creationDate>
+	<copyright>Copyright (C) 2020 Open Source Matters, Inc.; 2026 Yepr, Herman Peeren. All rights reserved.</copyright>
+	<license>GNU General Public License version 3 or later; see LICENSE.txt</license>
+	<authorUrl>https://yepr.nl</authorUrl>
+	<version>1.0.0</version>
+	<description>PLG_WORKFLOW_NOTIFICATIONEXT_XML_DESCRIPTION</description>
+	<namespace path="src">Yepr\Plugin\Workflow\Notificationext</namespace>
+	<scriptfile>script.php</scriptfile>
+
+	<files folder="plugins/workflow/notificationext">
+		<folder plugin="notificationext">services</folder>
+		<folder>forms</folder>
+		<folder>language</folder>
+		<folder>src</folder>
+	</files>
+
+	<config>
+		<fields name="params">
+			<fieldset
+				name="basic"
+				addfieldprefix="Yepr\Plugin\Workflow\Notificationext\Field"
+				addruleprefix="Yepr\Plugin\Workflow\Notificationext\Rule"
+			>
+				<field
+					name="allowedlist"
+					type="WorkflowComponentSections"
+					label="JWORKFLOW_EXTENSION_ALLOWED_LABEL"
+					description="JWORKFLOW_EXTENSION_ALLOWED_DESCRIPTION"
+					multiple="multiple"
+					layout="joomla.form.field.list-fancy-select"
+				/>
+				<field
+					name="forbiddenlist"
+					type="WorkflowComponentSections"
+					label="JWORKFLOW_EXTENSION_FORBIDDEN_LABEL"
+					description="JWORKFLOW_EXTENSION_FORBIDDEN_DESCRIPTION"
+					multiple="multiple"
+					layout="joomla.form.field.list-fancy-select"
+				/>
+				<field
+					name="workflows_included"
+					type="Workflows"
+					label="PLG_WORKFLOW_NOTIFICATIONEXT_WORKFLOWS_INCLUDED_LABEL"
+					description="PLG_WORKFLOW_NOTIFICATIONEXT_WORKFLOWS_INCLUDED_DESC"
+					multiple="multiple"
+					layout="joomla.form.field.list-fancy-select"
+					validate="Workflowlists"
+					message="PLG_WORKFLOW_NOTIFICATIONEXT_WORKFLOWS_CONFLICT"
+				/>
+				<field
+					name="workflows_excluded"
+					type="Workflows"
+					label="PLG_WORKFLOW_NOTIFICATIONEXT_WORKFLOWS_EXCLUDED_LABEL"
+					description="PLG_WORKFLOW_NOTIFICATIONEXT_WORKFLOWS_EXCLUDED_DESC"
+					multiple="multiple"
+					layout="joomla.form.field.list-fancy-select"
+					validate="Workflowlists"
+					message="PLG_WORKFLOW_NOTIFICATIONEXT_WORKFLOWS_CONFLICT"
+				/>
+			</fieldset>
+		</fields>
+	</config>
+
+	<updateservers>
+		<server type="extension" priority="1" name="Workflow - Notification Extended">https://raw.githubusercontent.com/HermanPeeren/plg_workflow_notificationext/main/updates.xml</server>
+	</updateservers>
+</extension>

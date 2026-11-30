@@ -1,0 +1,142 @@
+# Security review
+
+The plugin is checked against every point of the Security section of the Joomla
+Programmers Manual (<https://manual.joomla.org/docs/next/security/>), including the two
+chapters it refers to: server-side form validation and Input.
+
+This review is a **release step**: before a version is tagged, go through the checklist at
+the end. The rules that can be checked automatically are tested on every run in
+`tests/Unit/SecurityTest.php` and `tests/Unit/MailTemplateTest.php` (part of
+`composer test`, so of CI).
+
+Last full review: none yet
+
+## What is input here
+
+1. **The plugin's parameters** (allowed / forbidden extensions, included / excluded
+   workflows): filled in by a user who may manage plugins.
+2. **The transition options** (on/off, send as, additional text, groups, users, author,
+   last modifier, current user): filled in by a user who may edit workflows.
+3. **The mail template** (subject and bodies, per language): edited by a user who may
+   manage mail templates in Global Configuration.
+4. **The item's data**: its title, author and last modifier, read from the item's table.
+   The title is written by anybody who may create or edit the item, also on the frontend:
+   this is the input that ends up in other people's inboxes.
+5. **Users' data**: names, email addresses, the block flag, language settings and the
+   inbox lock of the receivers, read from the database.
+
+There are no own entry points: no controller, no AJAX endpoint, no file uploads, no
+superglobals. The plugin only reacts to Joomla's events.
+
+## Fundamentals
+
+### No 1: all user input is evil
+
+| Input | Filtered / validated | Where |
+|---|---|---|
+| Transition option fields | `boolean`, `word`, `safehtml`, `intarray` filters | `forms/action.xml`; enforced by `SecurityTest::testEveryActionFieldIsFiltered` |
+| Transition options when used | Read again defensively: unknown "send as" is private message, ids are positive integers, flags only on for a true value, a missing option is "no" | `TransitionOptions`, `Delivery::fromOption()` |
+| Included / excluded workflows | Normalised to positive integers; a workflow in both lists refused | `WorkflowFilter`, `WorkflowlistsRule` |
+| Receivers | Only existing users; blocked users never; group members only when not blocked; an email address only when `MailHelper::isEmailAddress()` accepts it | `DatabaseUserDirectory`, `Recipient` |
+| Receiver language | Only an installed administrator language; else the default | `ReceiverLanguage` |
+| Item context | Must look like `com_x.y` before it becomes part of a URL | `ItemLink` |
+
+### No 2: client-side security is no security
+
+Nothing depends on the browser: the options are read on the server when the transition
+runs.
+
+### No 3: don't do your own crypto
+
+There is no cryptography.
+
+### No 4: no security by obscurity
+
+The protections are documented here and in the code.
+
+### No 5: reduce the attack surface
+
+Core is used wherever it exists: com_messages' `MessageModel` (with its own check that
+the receiver may read private messages), com_mails' `MailTemplate` and `TemplateModel`,
+the Form system with its filters and rules, the components' Table classes, the query
+builder. No own views, controllers or tables.
+
+## Common vulnerabilities
+
+### XSS
+
+The item title and user names are written by others and shown to the receiver.
+
+- **Private message.** com_messages shows the subject and the body without escaping in
+  the message view. The body is HTML: every value in it (title, transition, actor, stage,
+  additional text) is escaped with `htmlspecialchars()`, line breaks of the additional
+  text become `<br>` after that. The subject is escaped for `<` and `>` (the message list
+  escapes the subject itself, so a full escape would show `&amp;` there). Tested in
+  `MessageBuilderTest`, and on the site by `tools/check-site.php` and the Cypress spec.
+- **Mail.** All text tags are "unsafe tags" of the mail template, which escapes them in
+  the HTML body (`MailTemplateTest::testEveryTextTagIsEscapedInHtml`). The two URL tags
+  are not escaped, so they stay links; they are built by the plugin from `Uri::root()`,
+  the component name and an integer id.
+- **Messages in the administrator** are language strings with integer counts and, for a
+  failure, the escaped reason (`SecurityTest::testMessagesAreLanguageStrings`).
+
+### SQL injection
+
+All queries use the query builder with bound parameters (`bind()`, `whereIn()`) and quoted
+names. `SecurityTest::testQueriesBindTheirValues` checks for `quote()` of variables and
+values concatenated into queries.
+
+### Header injection
+
+Mail is sent by `MailTemplate` and Joomla's mailer, which set the receiver with
+`addRecipient()` from an address that `MailHelper::isEmailAddress()` accepted. No headers
+are built by the plugin.
+
+### Unrestricted file uploads
+
+None.
+
+### CSRF
+
+The plugin has no forms or entry points of its own; Joomla's forms carry and check the
+token.
+
+### Direct file access
+
+Every PHP file starts with `defined('_JEXEC') or die;` (checked by `SecurityTest`).
+
+### Dangerous functions
+
+No `eval`, `exec`, `unserialize` etc. (checked by `SecurityTest`).
+
+### Access control and information disclosure
+
+- Changing the plugin, a transition or the mail template needs the rights to manage
+  plugins, workflows or the global configuration.
+- A notification says that an item changed stage: its title, the transition, the stage,
+  who did it, and a link into the administrator. It goes only to the receivers the
+  transition names; the link itself gives no access, the administrator's own checks
+  apply.
+- A private message only goes to a receiver who may read private messages and whose inbox
+  is not locked; com_messages checks the first again.
+- A failure to send is reported to the one who runs the transition with a count and the
+  first reason (the exception's text, escaped). That text can name a receiver's address;
+  it is shown only to a user who may run the transition, which named those receivers.
+
+## Known limits
+
+- com_messages sends its own "new message" email for a private message, outside the
+  plugin's control (see `docs/development.md`).
+
+## Release checklist
+
+- [ ] `composer test` passes, including `SecurityTest` and `MailTemplateTest`.
+- [ ] `composer analyse` passes.
+- [ ] `php tools/check-site.php` and the Cypress specs pass on the development site.
+- [ ] New form fields have a filter, and the values are validated where they are used.
+- [ ] New queries use `bind()` / `whereIn()`.
+- [ ] New output is a language string or escaped; new mail template tags with text are
+      unsafe tags.
+- [ ] Dependencies: `composer audit` reports nothing.
+- [ ] Walk through the manual's Security section once more for anything new.
+- [ ] Set "Last full review" above to the version and date.

@@ -1,0 +1,29 @@
+# Changelog
+
+## 1.0.0 (not released yet)
+
+First version as its own repository, based on Workflow Notification Extended in
+[workflow-plugins](https://github.com/HermanPeeren/workflow-plugins) and Joomla's
+Workflow - Notification plugin.
+
+- Notify user groups, single users, the original author, the last modifier and the
+  current user, with an optional additional text (kept from the first version).
+- Send As, per transition: private message (default), email, or both.
+- Email through the mail template `plg_workflow_notificationext.transition` (Global
+  Configuration → Mail Templates), registered on install and update, removed on
+  uninstall. A mail that cannot be sent gives a warning; the transition goes on.
+- Every notification is in the receiver's language (administrator language, then site
+  language, then the default), not in that of the one who runs the transition.
+- Each receiver gets one notification, also when named more than once.
+- Private messages only to users who can read them and whose inbox is not locked (core
+  reads a wrong setting name for the lock); emails only to users who are not blocked and
+  have an address.
+- "Send to Current User" is off by default; the one who runs the transition is left out
+  of every list unless it is on.
+- Titles, names and the additional text are escaped in the private message.
+- Fixed: an undefined item when the item could not be loaded; the Users field's
+  description.
+- Included / Excluded Workflows: the plugin works only in the workflows you choose; a
+  workflow in both lists is refused.
+- Installed disabled, with a notice to disable Workflow - Notification first.
+- Update server (updates.xml) and releases on GitHub.
