@@ -334,6 +334,14 @@ $transitions = [
         'notification_send_modified'        => '1',
         'notification_fallback_super_users' => '0',
     ])],
+    // Saved with core's Workflow - Notification: no Send As stored, so it sends an email.
+    [$notify, 'Core Submit [test]', $notifyStages['Draft'], $notifyStages['Review'], [
+        'publishing'             => '',
+        'notification_send_mail' => '1',
+        'notification_text'      => '',
+        'notification_groups'    => [(string) $reviewers],
+        'notification_receivers' => [],
+    ]],
     [$silent, 'Silent Submit [test]', $silentStages['Silent Draft'], $silentStages['Silent Review'], $send([
         'notification_delivery'    => 'both',
         'notification_groups'      => [(string) $reviewers],

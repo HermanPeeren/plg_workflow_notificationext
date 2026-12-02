@@ -35,7 +35,7 @@ superglobals. The plugin only reacts to Joomla's events.
 | Input | Filtered / validated | Where |
 |---|---|---|
 | Transition option fields | `boolean`, `word`, `safehtml`, `intarray` filters | `forms/action.xml`; enforced by `SecurityTest::testEveryActionFieldIsFiltered` |
-| Transition options when used | Read again defensively: unknown "send as" is private message, ids are positive integers, flags only on for a true value, a missing option is "no", except the Super Users fallback (on unless switched off) | `TransitionOptions`, `Delivery::fromOption()` |
+| Transition options when used | Read again defensively: unknown "send as" is email, ids are positive integers, flags only on for a true value, a missing option is "no", except the Super Users fallback (on unless switched off) | `TransitionOptions`, `Delivery::fromOption()` |
 | Included / excluded workflows | Normalised to positive integers; a workflow in both lists refused | `WorkflowFilter`, `WorkflowlistsRule` |
 | Receivers | Only existing users; blocked users never; group members only when not blocked; an email address only when `MailHelper::isEmailAddress()` accepts it | `DatabaseUserDirectory`, `Recipient` |
 | Super Users fallback | Only when nobody chosen gets the notification; Super Users from `core.admin` on the root asset, unblocked, with "Receive System Emails" on (as core's update notification); the one who runs the transition left out unless "Send to Current User" | `Notifier::plan()`, `DatabaseUserDirectory::superUsers()` |

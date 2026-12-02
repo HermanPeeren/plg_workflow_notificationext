@@ -262,6 +262,14 @@ if (!$included) {
         array_keys($r['mails'])
     );
 
+    $r = $transition($a, (int) $t['Core Submit [test]']);
+    $check('Core Submit (no Send As stored): no private messages', [], $receivers($r));
+    $check(
+        'Core Submit: mails to the Reviewers with an address (Lars, Mia), not Bob (blocked), Nina (no address)',
+        ['lars@example.invalid', 'mia@example.invalid'],
+        array_keys($r['mails'])
+    );
+
     echo "Nobody chosen gets it (discussion 47078): the Super Users do:\n";
 
     $own = $article((int) $ids['categories']['notify'], (int) $ids['stages']['Draft'], (int) $u['admin'], (int) $u['admin']);

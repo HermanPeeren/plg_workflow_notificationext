@@ -41,7 +41,8 @@ final class Notices
     }
 
     /**
-     * Options with everything off except "send"; switch on what a test needs.
+     * Options with everything off except "send" (as a private message); switch on what a
+     * test needs.
      *
      * @param  array<string, mixed>  $options
      */
@@ -49,6 +50,7 @@ final class Notices
     {
         return TransitionOptions::fromArray($options + [
             'notification_send_mail'         => '1',
+            'notification_delivery'          => 'message',
             'notification_send_author'       => '0',
             'notification_send_modified'     => '0',
             'notification_send_current_user' => '0',

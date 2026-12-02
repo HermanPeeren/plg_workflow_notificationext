@@ -30,11 +30,11 @@ enum Delivery: string
 
 	/**
 	 * The option's value; anything unknown (or a transition saved before the option
-	 * existed) is a private message, as before.
+	 * existed, such as one made with core's Notification plugin) is an email.
 	 */
 	public static function fromOption(mixed $value): self
 	{
-		return \is_string($value) ? (self::tryFrom(strtolower(trim($value))) ?? self::Message) : self::Message;
+		return \is_string($value) ? (self::tryFrom(strtolower(trim($value))) ?? self::Email) : self::Email;
 	}
 
 	public function sendsMessage(): bool

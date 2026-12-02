@@ -24,12 +24,12 @@
 				type="list"
 				label="PLG_WORKFLOW_NOTIFICATIONEXT_DELIVERY_LABEL"
 				description="PLG_WORKFLOW_NOTIFICATIONEXT_DELIVERY_DESC"
-				default="message"
+				default="email"
 				filter="word"
 				showon="notification_send_mail:1"
 			>
-				<option value="message">PLG_WORKFLOW_NOTIFICATIONEXT_DELIVERY_MESSAGE</option>
 				<option value="email">PLG_WORKFLOW_NOTIFICATIONEXT_DELIVERY_EMAIL</option>
+				<option value="message">PLG_WORKFLOW_NOTIFICATIONEXT_DELIVERY_MESSAGE</option>
 				<option value="both">PLG_WORKFLOW_NOTIFICATIONEXT_DELIVERY_BOTH</option>
 			</field>
 			<field

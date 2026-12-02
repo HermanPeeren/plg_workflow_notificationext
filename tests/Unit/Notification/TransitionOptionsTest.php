@@ -19,7 +19,7 @@ final class TransitionOptionsTest extends TestCase
         $options = TransitionOptions::fromArray([]);
 
         self::assertFalse($options->enabled);
-        self::assertSame(Delivery::Message, $options->delivery);
+        self::assertSame(Delivery::Email, $options->delivery);
         self::assertSame('', $options->text);
         self::assertSame([], $options->groups);
         self::assertSame([], $options->users);
@@ -113,9 +113,9 @@ final class TransitionOptionsTest extends TestCase
         yield 'email' => ['email', Delivery::Email];
         yield 'both' => ['both', Delivery::Both];
         yield 'upper case' => ['EMAIL', Delivery::Email];
-        yield 'missing: as before, a private message' => [null, Delivery::Message];
-        yield 'unknown' => ['pigeon', Delivery::Message];
-        yield 'not a string' => [['email'], Delivery::Message];
+        yield 'missing: an email' => [null, Delivery::Email];
+        yield 'unknown' => ['pigeon', Delivery::Email];
+        yield 'not a string' => [['message'], Delivery::Email];
     }
 
     #[DataProvider('deliveries')]

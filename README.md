@@ -1,13 +1,13 @@
 # Workflow - Notification Extended
 
 A Joomla 6 workflow plugin: **a transition notifies the people who need to know**, by
-private message, by email, or both, each in their own language.
+email, by private message, or both, each in their own language.
 
 Per transition (Workflows → the workflow → Transitions → Notification) you choose:
 
 - **Send Notification**: on or off;
-- **Send As**: private message (the default, as Joomla's own Notification plugin), email,
-  or both;
+- **Send As**: email (the default), private message (as Joomla's own Notification
+  plugin), or both;
 - **Additional Message Text**: added to the notification (it may be a language key);
 - the receivers: **User Groups**, single **Users**, the item's **Original Author**, its
   **Last Modifier**, and the **Current User** (the one who runs the transition);
@@ -60,6 +60,8 @@ update system.
 
 The plugin is installed **disabled**. It uses the same transition options as Joomla's own
 **Workflow - Notification** plugin, so the settings of your existing transitions are kept.
+Only how they are sent changes: those transitions have no Send As yet, so they send an
+email instead of a private message, until you choose otherwise.
 For the same reason the two must not run together, or every notification is sent twice:
 
 1. disable **Workflow - Notification** (Plugins);
@@ -73,8 +75,9 @@ Requires Joomla 6.1 or later and PHP 8.3 or later.
 
 ## Differences from Joomla's Workflow - Notification
 
-- Also the author, the last modifier and the current user can be notified, and email is
-  possible next to private messages, through a mail template (discussion 47076).
+- Also the author, the last modifier and the current user can be notified.
+- Email by default, through a mail template (discussion 47076), so also users without
+  administrator access are reached; private messages are still possible.
 - A notification that reaches nobody goes to the Super Users, or at least says so
   (discussion 47078).
 - An existing transition that never stored "Send Notification" shows it as No, which is
