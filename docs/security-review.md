@@ -9,7 +9,7 @@ the end. The rules that can be checked automatically are tested on every run in
 `tests/Unit/SecurityTest.php` and `tests/Unit/MailTemplateTest.php` (part of
 `composer test`, so of CI).
 
-Last full review: none yet
+Last full review: 1.0.0, 2026-12-02
 
 ## What is input here
 
