@@ -75,19 +75,25 @@ The item title and user names are written by others and shown to the receiver.
   text become `<br>` after that. The subject is escaped for `<` and `>` (the message list
   escapes the subject itself, so a full escape would show `&amp;` there). Tested in
   `MessageBuilderTest`, and on the site by `tools/check-site.php` and the Cypress spec.
-- **Mail.** All text tags are "unsafe tags" of the mail template, which escapes them in
-  the HTML body (`MailTemplateTest::testEveryTextTagIsEscapedInHtml`). The URL tags
-  (`{ITEM_ADMIN_URL}`, `{ITEM_SITE_URL}`, `{SITEURL}`) are not escaped, so they stay
-  links; they are built by the plugin: the administrator link from `Uri::root()`, the
-  component name and an integer id; the site links from integer ids and a language tag
-  that must look like `xx-XX` (`ItemLink`), routed by `Route::link('site', ...)`. The
-  blocks `{ADMIN}` and `{SITE}` are lists, filled by the plugin with those URLs only.
+- **Mail.** All tags except the two blocks are "unsafe tags" of the mail template, which
+  escapes them in the HTML body (`MailTemplateTest::testEveryTextTagIsEscapedInHtml`).
+  That includes the URL tags (`{ITEM_ADMIN_URL}`, `{ITEM_SITE_URL}`, `{SITEURL}`):
+  escaped, they are the same link in an `href`. They are built by the plugin: the
+  administrator link from `Uri::root()`, the component name and an integer id; the site
+  links from integer ids and a language tag that must look like `xx-XX` (`ItemLink`),
+  routed by `Route::link('site', ...)`. The blocks `{ADMIN}` and `{SITE}` are lists,
+  filled by the plugin with those URLs only.
+- **Tag order.** com_mails replaces the tags in the order of the data, also inside what an
+  earlier tag put in. The blocks and the plugin's own values come first, the texts others
+  write (title, additional text, names) last, so a title such as `x {SITE}` can't open
+  or remove a block (`MailTemplateTest::testTheBlocksComeBeforeTheTexts`, and on the site
+  by `check-site.php`, which fails with the old order).
 - **Which link.** The administrator link only goes to a receiver who may log in there;
   others get the site link of a published article, or, before publishing, the edit link
   only if they are its author. A link gives no access by itself: the site's own access
   checks apply (`MessageBuilderTest`, `check-site.php`).
 - **Messages in the administrator** are language strings with integer counts and, for a
-  failure, the escaped reason (`SecurityTest::testMessagesAreLanguageStrings`).
+  failure, the escaped reason for a Super User (`SecurityTest::testMessagesAreLanguageStrings`).
 
 ### SQL injection
 
@@ -128,14 +134,24 @@ No `eval`, `exec`, `unserialize` etc. (checked by `SecurityTest`).
   apply.
 - A private message only goes to a receiver who may read private messages and whose inbox
   is not locked; com_messages checks the first again.
-- A failure to send is reported to the one who runs the transition with a count and the
-  first reason (the exception's text, escaped). That text can name a receiver's address;
-  it is shown only to a user who may run the transition, which named those receivers.
+- A failure to send is reported to the one who runs the transition with a count. The
+  reason (the exception's text) can name a receiver's address or an internal error, and
+  a transition can also be run on the site, so the reason is shown, escaped, only to a
+  Super User; others are pointed to the log. Every failure is written to the log file
+  `plg_workflow_notificationext.php` (the site's log folder).
+- A failure while working out the receivers (e.g. a database error) is caught per item:
+  the transition has already happened and its request goes on, with a warning.
 
 ## Known limits
 
 - com_messages sends its own "new message" email for a private message, outside the
   plugin's control (see `docs/development.md`).
+- The links use the site's URL as Joomla knows it: from the request, unless the site's
+  `$live_site` is set. A request with a forged Host header can then put another host in
+  the links of the notifications it causes (as in Joomla's own mails). Set `$live_site`
+  on a production site.
+- Notifications are sent during the request that runs the transition. A large user group
+  makes it long; the server's time limit applies.
 
 ## Release checklist
 

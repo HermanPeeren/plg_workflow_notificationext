@@ -6,6 +6,7 @@ namespace Yepr\Plugin\Workflow\Notificationext\Tests\Unit\Notification;
 
 use PHPUnit\Framework\TestCase;
 use Yepr\Plugin\Workflow\Notificationext\Notification\Notifier;
+use Yepr\Plugin\Workflow\Notificationext\Notification\Result;
 use Yepr\Plugin\Workflow\Notificationext\Notification\TransitionMail;
 use Yepr\Plugin\Workflow\Notificationext\Tests\Support\FakeTranslator;
 use Yepr\Plugin\Workflow\Notificationext\Tests\Support\FakeUserDirectory;
@@ -238,5 +239,13 @@ final class NotifierTest extends TestCase
 
         self::assertSame(1, $total->messagesSent);
         self::assertSame(1, $total->itemsWithoutRecipients);
+    }
+
+    public function testFailuresOfWholeItemsAddUp(): void
+    {
+        $total = (new Result(failures: ['database gone']))->merge(new Result(messagesSent: 2, failures: ['again']));
+
+        self::assertSame(['database gone', 'again'], $total->failures);
+        self::assertSame(2, $total->messagesSent);
     }
 }

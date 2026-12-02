@@ -41,15 +41,23 @@ final class TransitionMail
 	 * {ADMIN}...{/ADMIN} and {SITE}...{/SITE} are blocks: the first is only there for a
 	 * receiver who may log in to the administrator, the second for others with a link on
 	 * the site. Inside them: {ITEM_ADMIN_URL} and {ITEM_SITE_URL}.
+	 *
+	 * The order matters: com_mails replaces the tags in the order of the data, also in
+	 * what an earlier tag put in. The blocks and the plugin's own values come first, the
+	 * texts others write last, so a title with "{SITE}" in it can't open a block.
 	 */
 	public const TAGS = [
-		'title', 'transition', 'stage', 'actor', 'receiver', 'text',
 		'admin', 'site', 'item_admin_url', 'item_site_url', 'sitename', 'siteurl',
+		'stage', 'transition', 'actor', 'receiver', 'text', 'title',
 	];
 
 	/**
-	 * The tags whose values are escaped in an HTML mail: everything that is text.
-	 * The URLs are built by the plugin; the blocks are lists, not text.
+	 * The tags whose values are escaped in an HTML mail: all but the blocks, which are
+	 * lists. The URLs too, although the plugin builds them: escaped they are still the
+	 * same link in an href.
 	 */
-	public const UNSAFE_TAGS = ['title', 'transition', 'stage', 'actor', 'receiver', 'text', 'sitename'];
+	public const UNSAFE_TAGS = [
+		'item_admin_url', 'item_site_url', 'sitename', 'siteurl',
+		'stage', 'transition', 'actor', 'receiver', 'text', 'title',
+	];
 }

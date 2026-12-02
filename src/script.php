@@ -56,8 +56,8 @@ return new class () implements ServiceProviderInterface {
 				private const TEMPLATE_HTMLBODY = 'PLG_WORKFLOW_NOTIFICATIONEXT_MAIL_TRANSITION_HTMLBODY';
 
 				private const TEMPLATE_TAGS = [
-					'title', 'transition', 'stage', 'actor', 'receiver', 'text',
 					'admin', 'site', 'item_admin_url', 'item_site_url', 'sitename', 'siteurl',
+					'stage', 'transition', 'actor', 'receiver', 'text', 'title',
 				];
 
 				private ?CMSApplicationInterface $app = null;

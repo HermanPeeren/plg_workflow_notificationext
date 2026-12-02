@@ -91,19 +91,20 @@ final class MessageBuilder
 		$adminUrl = $receiver->backendAccess ? $this->notice->itemAdminUrl : '';
 		$siteUrl  = $receiver->backendAccess ? '' : $this->siteUrl($receiver);
 
+		// In the order of TransitionMail::TAGS: the texts others write last.
 		return [
-			'title'          => $this->title($translator),
-			'transition'     => $translator->translate($this->notice->transitionTitle),
-			'stage'          => $translator->translate($this->notice->stageTitle),
-			'actor'          => $this->actor($translator),
-			'receiver'       => $receiver->name,
-			'text'           => $this->text !== '' ? $translator->translate($this->text) : '',
 			'admin'          => $adminUrl !== '' ? [['item_admin_url' => $adminUrl]] : [],
 			'site'           => $siteUrl !== '' ? [['item_site_url' => $siteUrl]] : [],
 			'item_admin_url' => $adminUrl,
 			'item_site_url'  => $siteUrl,
 			'sitename'       => $this->notice->siteName,
 			'siteurl'        => $this->notice->siteUrl,
+			'stage'          => $translator->translate($this->notice->stageTitle),
+			'transition'     => $translator->translate($this->notice->transitionTitle),
+			'actor'          => $this->actor($translator),
+			'receiver'       => $receiver->name,
+			'text'           => $this->text !== '' ? $translator->translate($this->text) : '',
+			'title'          => $this->title($translator),
 		];
 	}
 

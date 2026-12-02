@@ -103,6 +103,27 @@ final class ReceiverLanguageAndLinkTest extends TestCase
         yield 'an empty option: as it is' => ['', 1, true];
     }
 
+    /**
+     * @return  iterable<string, array{?string, ?string, bool}>
+     */
+    public static function publishingDates(): iterable
+    {
+        yield 'no dates' => [null, null, true];
+        yield 'started' => ['2026-01-01 00:00:00', null, true];
+        yield 'starts tomorrow' => ['2026-12-03 12:00:00', null, false];
+        yield 'finishes tomorrow' => [null, '2026-12-03 12:00:00', true];
+        yield 'finished' => ['2026-01-01 00:00:00', '2026-12-01 00:00:00', false];
+        yield 'not a date' => ['nonsense', null, true];
+    }
+
+    #[DataProvider('publishingDates')]
+    public function testWithinPublishingDates(?string $up, ?string $down, bool $expected): void
+    {
+        $now = (int) strtotime('2026-12-02 12:00:00 UTC');
+
+        self::assertSame($expected, ItemLink::withinPublishingDates($up, $down, $now));
+    }
+
     #[DataProvider('publishedAfter')]
     public function testPublishedAfter(mixed $option, int $state, bool $expected): void
     {

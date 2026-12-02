@@ -15,8 +15,10 @@ use Joomla\CMS\Event\Model\BeforeSaveEvent;
 use Joomla\CMS\Event\Model\PrepareFormEvent;
 use Joomla\CMS\Event\Workflow\WorkflowTransitionEvent;
 use Joomla\CMS\Language\Text;
+use Joomla\CMS\Log\Log;
 use Joomla\CMS\MVC\Factory\MVCFactoryServiceInterface;
 use Joomla\CMS\Plugin\CMSPlugin;
+use Joomla\CMS\Plugin\PluginHelper;
 use Joomla\CMS\Router\Route;
 use Joomla\CMS\Table\Table;
 use Joomla\CMS\Uri\Uri;
@@ -71,6 +73,23 @@ final class Notificationext extends CMSPlugin implements SubscriberInterface, Us
 	 */
 	protected $autoloadLanguage = true;
 
+	/**
+	 * What a transition does with an option it never stored (see TransitionOptions and
+	 * Delivery::fromOption()); the form shows these for an existing transition.
+	 */
+	private const STORED_DEFAULTS = [
+		'notification_send_mail'         => '0',
+		'notification_delivery'          => 'message_or_email',
+		'notification_send_author'       => '0',
+		'notification_send_modified'     => '0',
+		'notification_send_current_user' => '0',
+	];
+
+	/**
+	 * The log category of failed notifications.
+	 */
+	private const LOG_CATEGORY = 'plg_workflow_notificationext';
+
 	private ?Notifier $notifier = null;
 
 	/**
@@ -97,8 +116,10 @@ final class Notificationext extends CMSPlugin implements SubscriberInterface, Us
 	/**
 	 * The transition form gets the notification actions, in a workflow this plugin works in.
 	 *
-	 * An existing transition that never stored "Send Notification" (such as those Joomla
-	 * installs) sends nothing; the form shows that, instead of the default Yes.
+	 * An existing transition shows what it does, not the form's defaults for a new one:
+	 * an option it never stored (such as in those Joomla installs, or those saved with
+	 * core's Notification plugin) is read as TransitionOptions and Delivery read it.
+	 * Otherwise saving it unchanged would change what it does.
 	 */
 	public function onContentPrepareForm(PrepareFormEvent $event): void
 	{
@@ -114,8 +135,16 @@ final class Notificationext extends CMSPlugin implements SubscriberInterface, Us
 			return;
 		}
 
-		if ((int) ($data->id ?? 0) > 0 && !\array_key_exists('notification_send_mail', $this->optionsOf($data))) {
-			$form->setFieldAttribute('notification_send_mail', 'default', '0', 'options');
+		if ((int) ($data->id ?? 0) <= 0) {
+			return;
+		}
+
+		$stored = $this->optionsOf($data);
+
+		foreach (self::STORED_DEFAULTS as $field => $default) {
+			if (!\array_key_exists($field, $stored)) {
+				$form->setFieldAttribute($field, 'default', $default, 'options');
+			}
 		}
 	}
 
@@ -199,8 +228,10 @@ final class Notificationext extends CMSPlugin implements SubscriberInterface, Us
 			return;
 		}
 
-		// Workflow - Publishing's option in the same transition: the state the items get
-		$publishing = $stored['publishing'] ?? null;
+		// Workflow - Publishing's option in the same transition: the state the items get,
+		// if that plugin is there to set it
+		$publishing = PluginHelper::isEnabled('workflow', 'publishing') ? ($stored['publishing'] ?? null) : null;
+		$now        = time();
 
 		$pks = array_values(array_unique(array_filter(
 			array_map('intval', (array) $event->getArgument('pks')),
@@ -219,7 +250,8 @@ final class Notificationext extends CMSPlugin implements SubscriberInterface, Us
 
 		foreach ($pks as $pk) {
 			$item      = $this->loadItem($context, $pk);
-			$published = ItemLink::publishedAfter($publishing, $item['state']);
+			$published = ItemLink::publishedAfter($publishing, $item['state'])
+				&& ItemLink::withinPublishingDates($item['publish_up'], $item['publish_down'], $now);
 			$notice    = new Notice(
 				$pk,
 				$item['title'],
@@ -236,7 +268,12 @@ final class Notificationext extends CMSPlugin implements SubscriberInterface, Us
 				$this->siteLink(ItemLink::siteEdit($context, $pk))
 			);
 
-			$result = $result->merge($this->notifier()->notify($options, $notice));
+			// The transition has happened: a failure here must not end the request.
+			try {
+				$result = $result->merge($this->notifier()->notify($options, $notice));
+			} catch (\Throwable $e) {
+				$result = $result->merge(new Result(failures: [$e->getMessage()]));
+			}
 		}
 
 		$this->report($result);
@@ -276,12 +313,17 @@ final class Notificationext extends CMSPlugin implements SubscriberInterface, Us
 	}
 
 	/**
-	 * Tell the user what was sent, and what not. Of the failures, the first reason is shown,
-	 * escaped: system messages are output as HTML, and an exception text may quote data.
+	 * Tell the user what was sent, and what not. Every failure is logged
+	 * (administrator/logs/plg_workflow_notificationext.php). Of the failures, the first
+	 * reason is shown, escaped (system messages are output as HTML), and only to a Super
+	 * User: it may quote a receiver's address or an internal error, and a transition can
+	 * also be run on the site.
 	 */
 	private function report(Result $result): void
 	{
 		$app = $this->app();
+
+		$this->logFailures($result);
 
 		if ($result->sentAnything()) {
 			$app->enqueueMessage(Text::sprintf('PLG_WORKFLOW_NOTIFICATIONEXT_SENT', $result->messagesSent, $result->emailsSent), 'message');
@@ -291,30 +333,50 @@ final class Notificationext extends CMSPlugin implements SubscriberInterface, Us
 			$app->enqueueMessage(Text::_('PLG_WORKFLOW_NOTIFICATIONEXT_FALLBACK_SENT'), 'notice');
 		}
 
-		if ($result->messageErrors !== []) {
-			$app->enqueueMessage(
-				Text::sprintf(
-					'PLG_WORKFLOW_NOTIFICATIONEXT_MESSAGES_FAILED',
-					\count($result->messageErrors),
-					htmlspecialchars($result->messageErrors[0], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
-				),
-				'warning'
-			);
-		}
+		$details = (bool) $app->getIdentity()?->authorise('core.admin');
 
-		if ($result->emailErrors !== []) {
-			$app->enqueueMessage(
-				Text::sprintf(
-					'PLG_WORKFLOW_NOTIFICATIONEXT_EMAILS_FAILED',
-					\count($result->emailErrors),
-					htmlspecialchars($result->emailErrors[0], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
-				),
-				'warning'
-			);
+		foreach (
+			[
+				'PLG_WORKFLOW_NOTIFICATIONEXT_MESSAGES_FAILED' => $result->messageErrors,
+				'PLG_WORKFLOW_NOTIFICATIONEXT_EMAILS_FAILED'   => $result->emailErrors,
+				'PLG_WORKFLOW_NOTIFICATIONEXT_ITEMS_FAILED'    => $result->failures,
+			] as $key => $errors
+		) {
+			if ($errors === []) {
+				continue;
+			}
+
+			$reason = $details
+				? htmlspecialchars($errors[0], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+				: Text::_('PLG_WORKFLOW_NOTIFICATIONEXT_SEE_LOG');
+
+			$app->enqueueMessage(Text::sprintf($key, \count($errors), $reason), 'warning');
 		}
 
 		if ($result->itemsWithoutRecipients > 0 && !$result->sentAnything()) {
 			$app->enqueueMessage(Text::_('PLG_WORKFLOW_NOTIFICATIONEXT_NO_RECEIVER'), 'notice');
+		}
+	}
+
+	/**
+	 * Write the failures to the plugin's own log file.
+	 */
+	private function logFailures(Result $result): void
+	{
+		$failures = array_merge($result->messageErrors, $result->emailErrors, $result->failures);
+
+		if ($failures === []) {
+			return;
+		}
+
+		try {
+			Log::addLogger(['text_file' => self::LOG_CATEGORY . '.php'], Log::ALL, [self::LOG_CATEGORY]);
+
+			foreach ($failures as $failure) {
+				Log::add('Notification not sent: ' . $failure, Log::WARNING, self::LOG_CATEGORY);
+			}
+		} catch (\Throwable) {
+			// No log file: the warning on the screen is still there.
 		}
 	}
 
@@ -454,11 +516,20 @@ final class Notificationext extends CMSPlugin implements SubscriberInterface, Us
 	 * Unknown values are '' and 0: the notification then says "unknown title", and the
 	 * author and modifier options have nobody to notify.
 	 *
-	 * @return  array{title: string, author: int, modifier: int, state: int, catid: int, language: string}
+	 * @return  array{title: string, author: int, modifier: int, state: int, catid: int, language: string, publish_up: ?string, publish_down: ?string}
 	 */
 	private function loadItem(string $context, int $pk): array
 	{
-		$item  = ['title' => '', 'author' => 0, 'modifier' => 0, 'state' => 0, 'catid' => 0, 'language' => ''];
+		$item  = [
+			'title'        => '',
+			'author'       => 0,
+			'modifier'     => 0,
+			'state'        => 0,
+			'catid'        => 0,
+			'language'     => '',
+			'publish_up'   => null,
+			'publish_down' => null,
+		];
 		$table = $this->createTable($context);
 
 		try {
@@ -490,6 +561,14 @@ final class Notificationext extends CMSPlugin implements SubscriberInterface, Us
 
 		if ($table->hasField($column)) {
 			$item['language'] = (string) $table->{$column};
+		}
+
+		foreach (['publish_up', 'publish_down'] as $field) {
+			$column = $table->getColumnAlias($field);
+
+			if ($table->hasField($column) && \is_string($table->{$column}) && $table->{$column} !== '') {
+				$item[$field] = $table->{$column};
+			}
 		}
 
 		return $item;

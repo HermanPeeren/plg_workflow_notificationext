@@ -107,18 +107,18 @@ final class MessageBuilderTest extends TestCase
         self::assertSame(TransitionMail::TAGS, array_keys($data));
         self::assertSame(
             [
-                'title'          => 'Tom & <Jerry>',
-                'transition'     => 'Publish',
-                'stage'          => 'Basisfase',
-                'actor'          => 'Ann Actor',
-                'receiver'       => 'User 20',
-                'text'           => 'Graag nakijken',
                 'admin'          => [['item_admin_url' => 'http://localhost/site/administrator/index.php?option=com_content&task=article.edit&id=7']],
                 'site'           => [],
                 'item_admin_url' => 'http://localhost/site/administrator/index.php?option=com_content&task=article.edit&id=7',
                 'item_site_url'  => '',
                 'sitename'       => 'Test site',
                 'siteurl'        => 'http://localhost/site/',
+                'stage'          => 'Basisfase',
+                'transition'     => 'Publish',
+                'actor'          => 'Ann Actor',
+                'receiver'       => 'User 20',
+                'text'           => 'Graag nakijken',
+                'title'          => 'Tom & <Jerry>',
             ],
             $data
         );

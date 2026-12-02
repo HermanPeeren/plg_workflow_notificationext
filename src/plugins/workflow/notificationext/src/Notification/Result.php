@@ -26,6 +26,7 @@ final class Result
 	 * @param   list<string>  $emailErrors     Why emails failed
 	 * @param   int           $itemsWithoutRecipients  Items for which nobody could be notified
 	 * @param   int           $superUserFallbacks      Items notified to the Super Users instead
+	 * @param   list<string>  $failures                Why the notification of an item failed as a whole
 	 */
 	public function __construct(
 		public readonly int $messagesSent = 0,
@@ -33,7 +34,8 @@ final class Result
 		public readonly array $messageErrors = [],
 		public readonly array $emailErrors = [],
 		public readonly int $itemsWithoutRecipients = 0,
-		public readonly int $superUserFallbacks = 0
+		public readonly int $superUserFallbacks = 0,
+		public readonly array $failures = []
 	) {
 	}
 
@@ -45,7 +47,8 @@ final class Result
 			array_merge($this->messageErrors, $other->messageErrors),
 			array_merge($this->emailErrors, $other->emailErrors),
 			$this->itemsWithoutRecipients + $other->itemsWithoutRecipients,
-			$this->superUserFallbacks + $other->superUserFallbacks
+			$this->superUserFallbacks + $other->superUserFallbacks,
+			array_merge($this->failures, $other->failures)
 		);
 	}
 

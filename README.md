@@ -116,7 +116,21 @@ Requires Joomla 6.1 or later and PHP 8.3 or later.
   Messages. Use email or "private message, else email" for them, or give the group that
   access.
 - A link on the site only for articles. A published article's page only opens for a
-  receiver whose access level allows it.
+  receiver whose access level allows it. An article counts as published when the
+  transition publishes it (with Workflow - Publishing enabled) or it is published, and
+  its Start / Finish Publishing dates allow it now; otherwise its author gets the link to
+  edit it.
+- The links use the site's URL from the request, unless `$live_site` is set in
+  configuration.php. Set it on a production site, so a forged Host header can't change
+  the links in notifications.
+- Notifications are sent while the transition runs. For a large user group that takes
+  time; the server's time limit applies.
+- If Nobody Else: Super Users also covers a transition whose only receivers are the
+  author and the last modifier, when they are the one who runs it (an author submitting
+  their own article): the Super Users then get it. Switch the option off where that is
+  not wanted.
+- A failure to send is shown with its reason to Super Users only; everyone else sees a
+  count. All failures are in the log file `plg_workflow_notificationext.php`.
 
 See [docs/development.md](docs/development.md) for development, and
 [docs/security-review.md](docs/security-review.md) for the security review.

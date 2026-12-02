@@ -74,10 +74,21 @@ final class MailTemplateTest extends TestCase
     public function testEveryTextTagIsEscapedInHtml(): void
     {
         self::assertSame([], array_values(array_diff(TransitionMail::UNSAFE_TAGS, TransitionMail::TAGS)));
-        self::assertSame(
-            ['admin', 'site', 'item_admin_url', 'item_site_url', 'siteurl'],
-            array_values(array_diff(TransitionMail::TAGS, TransitionMail::UNSAFE_TAGS))
-        );
+        self::assertSame(['admin', 'site'], array_values(array_diff(TransitionMail::TAGS, TransitionMail::UNSAFE_TAGS)));
+    }
+
+    /**
+     * com_mails replaces the tags in the order of the data, also in what an earlier tag
+     * put in: the texts others write come after the blocks, so they can't open one.
+     */
+    public function testTheBlocksComeBeforeTheTexts(): void
+    {
+        $position = array_flip(TransitionMail::TAGS);
+
+        foreach (['title', 'text', 'actor', 'receiver', 'transition', 'stage'] as $text) {
+            self::assertGreaterThan($position['site'], $position[$text], $text);
+            self::assertGreaterThan($position['item_site_url'], $position[$text], $text);
+        }
     }
 
     /**

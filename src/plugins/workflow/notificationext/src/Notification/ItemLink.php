@@ -101,4 +101,20 @@ final class ItemLink
 
 		return $state === 1;
 	}
+
+	/**
+	 * Is a published item visible on the site now, given its publishing dates?
+	 * (Start Publishing in the future, or Finish Publishing passed: not yet, or no longer.)
+	 *
+	 * @param   ?string  $publishUp    Start Publishing (UTC, as stored), null when none
+	 * @param   ?string  $publishDown  Finish Publishing (UTC, as stored), null when none
+	 * @param   int      $now          The time now
+	 */
+	public static function withinPublishingDates(?string $publishUp, ?string $publishDown, int $now): bool
+	{
+		$up   = $publishUp !== null ? strtotime($publishUp . ' UTC') : false;
+		$down = $publishDown !== null ? strtotime($publishDown . ' UTC') : false;
+
+		return ($up === false || $up <= $now) && ($down === false || $down > $now);
+	}
 }

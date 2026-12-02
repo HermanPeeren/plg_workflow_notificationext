@@ -38,6 +38,16 @@ Workflow - Notification plugin.
 - Saving a transition with Send Notification on and no receivers switches it off, with a
   warning; sending only private messages to a group with members who can't read them
   gives a warning.
+- A transition saved with core's plugin shows in the form what it does (Send As, author,
+  last modifier), so saving it unchanged doesn't change it.
+- A failure to send: the reason only for Super Users, all details in the log file
+  `plg_workflow_notificationext.php`; a failure while finding the receivers no longer
+  ends the request.
+- The mail template's URL tags are escaped in HTML mails, and a title with a block tag
+  in it can't change the mail's blocks.
+- The article's page is only linked when it is visible now: published by the
+  transition (with Workflow - Publishing enabled) or already, within its publishing
+  dates.
 - Fixed: an undefined item when the item could not be loaded; the Users field's
   description.
 - Included / Excluded Workflows: the plugin works only in the workflows you choose; a

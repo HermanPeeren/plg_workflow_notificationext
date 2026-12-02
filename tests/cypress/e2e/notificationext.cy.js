@@ -90,6 +90,17 @@ describe('Workflow - Notification Extended', () => {
         + `&workflow_id=${site.workflows.notify}&extension=com_content.article`,
     );
 
+    it('shows a transition saved with core\'s plugin as it works, not with the defaults', () => {
+      // Core Submit: no Send As, author or last modifier stored.
+      editTransition('Core Submit [test]');
+      cy.get('#jform_options_notification_send_mail1').should('be.checked');
+      cy.get('#jform_options_notification_delivery').invoke('val').should('eq', 'message_or_email');
+      cy.get('#jform_options_notification_send_author0').should('be.checked');
+      cy.get('#jform_options_notification_send_modified0').should('be.checked');
+      cy.get('#jform_options_notification_send_current_user0').should('be.checked');
+      cy.submitTask('transition.cancel');
+    });
+
     it('switches Send Notification off when nobody is chosen to receive it', () => {
       // Own Quiet Submit: only the author and the last modifier; switch those off too.
       editTransition('Own Quiet Submit [test]');

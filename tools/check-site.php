@@ -133,17 +133,27 @@ $model = static function () use ($app): ArticleModel {
  * and last modified by Mia, unless told otherwise. Stored with the table:
  * ArticleModel::save() needs a web request.
  */
-$article = static function (int $categoryId, int $stageId, ?int $author = null, ?int $modifier = null) use ($db, $u): int {
+$article = static function (
+    int $categoryId,
+    int $stageId,
+    ?int $author = null,
+    ?int $modifier = null,
+    string $title = 'Check',
+    ?string $publishUp = null
+) use (
+    $db,
+    $u
+): int {
     $table = new Content($db);
     $now   = Factory::getDate()->toSql();
-    $title = 'Check ' . uniqid();
+    $title = $title . ' ' . uniqid();
 
     $table->bind([
         'title'     => $title, 'alias' => strtolower(str_replace(' ', '-', $title)), 'catid' => $categoryId,
         'introtext' => 'Text', 'fulltext' => '', 'state' => 0, 'language' => '*', 'access' => 1,
         'created'   => $now, 'created_by' => $author ?? (int) $u['alice'], 'modified' => $now, 'modified_by' => $modifier ?? (int) $u['mia'],
         'metakey'   => '', 'metadesc' => '', 'metadata' => '{}', 'attribs' => '{}', 'images' => '{}', 'urls' => '{}',
-        'note'      => '', 'publish_up' => $now,
+        'note'      => '', 'publish_up' => $publishUp ?? $now,
     ]);
 
     if (!$table->check() || !$table->store()) {
@@ -325,6 +335,30 @@ if (!$included) {
             str_contains($r['mails']['alice@example.invalid'] ?? '', 'Open it on the site'),
             str_contains($r['mails']['alice@example.invalid'] ?? '', 'a_id='),
         ]
+    );
+
+    echo "Titles and dates:\n";
+
+    // A title with the mail template's block tags in it doesn't open a block.
+    $c = $article((int) $ids['categories']['notify'], (int) $ids['stages']['Review'], null, null, 'Tricky {SITE}');
+    $r = $transition($c, (int) $t['Publish [test]']);
+    $check(
+        'Publish of a title with {SITE}: Ed\'s mail still has its stage and the administrator link',
+        [true, true],
+        [
+            str_contains($r['mails']['ed@example.invalid'] ?? '', 'Its stage is now: Published'),
+            str_contains($r['mails']['ed@example.invalid'] ?? '', 'Open it in the administrator'),
+        ]
+    );
+
+    // Published, but only from tomorrow: Alice gets the edit link, not the article's page.
+    $tomorrow = Factory::getDate('+1 day')->toSql();
+    $d        = $article((int) $ids['categories']['notify'], (int) $ids['stages']['Review'], null, null, 'Check', $tomorrow);
+    $r        = $transition($d, (int) $t['Author Publish [test]']);
+    $check(
+        'Author Publish, Start Publishing tomorrow: Alice gets the link to edit it',
+        true,
+        str_contains($r['mails']['alice@example.invalid'] ?? '', 'a_id=' . $d)
     );
 
     echo "Nobody chosen gets it (discussion 47078): the Super Users do:\n";
