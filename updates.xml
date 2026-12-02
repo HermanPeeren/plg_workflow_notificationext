@@ -6,4 +6,23 @@
 	The release workflow adds an <update> for every release (tools/add-update.php).
 -->
 <updates>
+  <update>
+    <name>plg_workflow_notificationext</name>
+    <description>Workflow plugin plg_workflow_notificationext 1.0.0</description>
+    <element>notificationext</element>
+    <type>plugin</type>
+    <folder>workflow</folder>
+    <client>site</client>
+    <version>1.0.0</version>
+    <infourl title="plg_workflow_notificationext">https://github.com/HermanPeeren/plg_workflow_notificationext/releases/tag/v1.0.0</infourl>
+    <downloads>
+      <downloadurl type="full" format="zip">https://github.com/HermanPeeren/plg_workflow_notificationext/releases/download/v1.0.0/plg_workflow_notificationext-1.0.0.zip</downloadurl>
+    </downloads>
+    <sha512>7a5ab995c4df3d1d80885ec2cc38e4bed8d60ddad0533050937a1a7771d07912ffee36c7c9e91e163089316fc6472bc65125a380cbf45d64f8ea226249b91188</sha512>
+    <tags>
+      <tag>stable</tag>
+    </tags>
+    <targetplatform name="joomla" version="6\.[1-9]"/>
+    <php_minimum>8.3</php_minimum>
+  </update>
 </updates>
