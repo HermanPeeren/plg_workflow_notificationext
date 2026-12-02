@@ -9,7 +9,8 @@ Workflow - Notification plugin.
 - Notify user groups, single users, the original author, the last modifier and the
   current user, with an optional additional text (kept from the first version).
 - Send As, per transition: email (default), private message (as core's plugin), or both.
-  A transition saved with core's plugin sends an email.
+  A transition saved with core's plugin (no Send As stored) sends "private message, else
+  email": a private message as core did, and an email to who can't read one.
 - Email through the mail template `plg_workflow_notificationext.transition` (Global
   Configuration → Mail Templates), registered on install and update, removed on
   uninstall. A mail that cannot be sent gives a warning; the transition goes on.

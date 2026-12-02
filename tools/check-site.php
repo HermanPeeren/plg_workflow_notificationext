@@ -289,10 +289,10 @@ if (!$included) {
     );
 
     $r = $transition($a, (int) $t['Core Submit [test]']);
-    $check('Core Submit (no Send As stored): no private messages', [], $receivers($r));
+    $check('Core Submit (no Send As stored): private messages to Mia and Nina, as core sends them', [$u['mia'], $u['nina']], $receivers($r));
     $check(
-        'Core Submit: mails to the Reviewers with an address (Lars, Mia), not Bob (blocked), Nina (no address)',
-        ['lars@example.invalid', 'mia@example.invalid'],
+        'Core Submit: a mail to Lars (locked inbox) only, not Bob (blocked), Mia and Nina (got a message)',
+        ['lars@example.invalid'],
         array_keys($r['mails'])
     );
 

@@ -346,7 +346,8 @@ $transitions = [
         'notification_delivery'    => 'message_or_email',
         'notification_send_author' => '1',
     ])],
-    // Saved with core's Workflow - Notification: no Send As stored, so it sends an email.
+    // Saved with core's Workflow - Notification: no Send As stored, so it sends a private
+    // message to who can read one and an email to the others.
     [$notify, 'Core Submit [test]', $notifyStages['Draft'], $notifyStages['Review'], [
         'publishing'             => '',
         'notification_send_mail' => '1',

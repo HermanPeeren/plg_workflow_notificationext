@@ -75,8 +75,9 @@ update system.
 
 The plugin is installed **disabled**. It uses the same transition options as Joomla's own
 **Workflow - Notification** plugin, so the settings of your existing transitions are kept.
-Only how they are sent changes: those transitions have no Send As yet, so they send an
-email instead of a private message, until you choose otherwise.
+Those transitions have no Send As yet, so they send "private message, else email": a
+private message, as before, to who can read one, and now also an email to the others,
+until you choose otherwise.
 For the same reason the two must not run together, or every notification is sent twice:
 
 1. disable **Workflow - Notification** (Plugins);
