@@ -70,6 +70,22 @@ final class RecipientResolver
 	}
 
 	/**
+	 * These users, without the user who performed the transition unless "Send to current
+	 * user" is on. For the Super Users fallback.
+	 *
+	 * @param   list<int>  $ids  User IDs
+	 *
+	 * @return  list<int>
+	 */
+	public static function withoutActor(array $ids, TransitionOptions $options, Notice $notice): array
+	{
+		return array_values(array_filter(
+			$ids,
+			static fn (int $id): bool => $id > 0 && ($options->currentUser || $id !== $notice->actorId)
+		));
+	}
+
+	/**
 	 * @param   list<Recipient>  $recipients  The candidates, as users
 	 * @param   Delivery         $delivery    The transition's delivery
 	 */

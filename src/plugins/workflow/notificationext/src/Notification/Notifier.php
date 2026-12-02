@@ -42,12 +42,24 @@ final class Notifier
 
 		$groupMembers = $options->groups !== [] ? $this->users->membersOfGroups($options->groups) : [];
 		$candidates   = RecipientResolver::candidates($options, $notice, $groupMembers);
+		$plan         = $candidates === []
+			? new Plan([], [])
+			: RecipientResolver::plan($this->users->recipients($candidates), $options->delivery);
 
-		if ($candidates === []) {
-			return new Plan([], []);
+		if (!$plan->isEmpty() || !$options->superUsers) {
+			return $plan;
 		}
 
-		return RecipientResolver::plan($this->users->recipients($candidates), $options->delivery);
+		// Nobody chosen gets it: the Super Users do, as with Joomla's update notifications
+		$superUsers = RecipientResolver::withoutActor($this->users->superUsers(), $options, $notice);
+
+		if ($superUsers === []) {
+			return $plan;
+		}
+
+		$fallback = RecipientResolver::plan($this->users->recipients($superUsers), $options->delivery);
+
+		return new Plan($fallback->messages, $fallback->emails, !$fallback->isEmpty());
 	}
 
 	public function notify(TransitionOptions $options, Notice $notice): Result
@@ -88,6 +100,6 @@ final class Notifier
 			}
 		}
 
-		return new Result($messagesSent, $emailsSent, $messageErrors, $emailErrors);
+		return new Result($messagesSent, $emailsSent, $messageErrors, $emailErrors, superUserFallbacks: $plan->fallback ? 1 : 0);
 	}
 }

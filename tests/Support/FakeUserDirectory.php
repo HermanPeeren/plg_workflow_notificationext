@@ -21,6 +21,9 @@ final class FakeUserDirectory implements UserDirectory
     /** @var list<list<int>> */
     public array $groupQueries = [];
 
+    /** @var list<int> */
+    public array $superUsers = [];
+
     public function add(Recipient $user, int ...$groups): self
     {
         $this->users[$user->id] = $user;
@@ -62,6 +65,11 @@ final class FakeUserDirectory implements UserDirectory
         }
 
         return $recipients;
+    }
+
+    public function superUsers(): array
+    {
+        return $this->superUsers;
     }
 
     /**

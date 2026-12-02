@@ -10,6 +10,7 @@
 
 namespace Yepr\Plugin\Workflow\Notificationext\Service;
 
+use Joomla\CMS\Access\Access;
 use Joomla\CMS\Mail\MailHelper;
 use Joomla\CMS\User\UserFactoryInterface;
 use Joomla\Database\DatabaseInterface;
@@ -38,6 +39,53 @@ final class DatabaseUserDirectory implements UserDirectory
 	 * @var  array<int, Recipient|false>
 	 */
 	private array $recipients = [];
+
+	/**
+	 * @var  list<int>|null
+	 */
+	private ?array $superUsers = null;
+
+	/**
+	 * The Super Users who receive system emails, found as Joomla's update notification
+	 * finds them: direct members of the groups with core.admin on the root asset, not
+	 * blocked, with "Receive System Emails" on.
+	 *
+	 * @return  list<int>
+	 */
+	public function superUsers(): array
+	{
+		if ($this->superUsers !== null) {
+			return $this->superUsers;
+		}
+
+		$this->superUsers = [];
+		$rules            = Access::getAssetRules('root.1')->getData();
+		$groups           = [];
+
+		foreach (isset($rules['core.admin']) ? $rules['core.admin']->getData() : [] as $group => $allowed) {
+			if ($allowed) {
+				$groups[] = (int) $group;
+			}
+		}
+
+		if ($groups === []) {
+			return $this->superUsers;
+		}
+
+		$db    = $this->db;
+		$query = $db->createQuery()
+			->select('DISTINCT ' . $db->quoteName('u.id'))
+			->from($db->quoteName('#__users', 'u'))
+			->join('INNER', $db->quoteName('#__user_usergroup_map', 'm'), $db->quoteName('m.user_id') . ' = ' . $db->quoteName('u.id'))
+			->whereIn($db->quoteName('m.group_id'), $groups)
+			->where($db->quoteName('u.block') . ' = 0')
+			->where($db->quoteName('u.sendEmail') . ' = 1')
+			->order($db->quoteName('u.id'));
+
+		$this->superUsers = array_values(array_map('intval', $db->setQuery($query)->loadColumn()));
+
+		return $this->superUsers;
+	}
 
 	/**
 	 * @param   DatabaseInterface     $db                  The database

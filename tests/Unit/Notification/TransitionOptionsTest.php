@@ -133,4 +133,11 @@ final class TransitionOptionsTest extends TestCase
         self::assertTrue(Delivery::Both->sendsMessage());
         self::assertTrue(Delivery::Both->sendsEmail());
     }
+
+    public function testTheSuperUsersFallbackIsOnUnlessSwitchedOff(): void
+    {
+        self::assertTrue(TransitionOptions::fromArray(['notification_send_mail' => '1'])->superUsers);
+        self::assertTrue(TransitionOptions::fromArray(['notification_fallback_super_users' => '1'])->superUsers);
+        self::assertFalse(TransitionOptions::fromArray(['notification_fallback_super_users' => '0'])->superUsers);
+    }
 }

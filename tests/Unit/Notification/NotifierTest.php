@@ -144,6 +144,66 @@ final class NotifierTest extends TestCase
         self::assertSame(1, $result->itemsWithoutRecipients);
     }
 
+    /**
+     * Discussion joomla/joomla-cms#47078: a Super User moves their own article (author,
+     * last modifier and actor in one). Nobody chosen gets it; the other Super Users do.
+     */
+    public function testNobodyChosenFallsBackToTheSuperUsers(): void
+    {
+        $this->users->superUsers = [Notices::ACTOR, 20, 31];
+
+        $options = Notices::options(['notification_send_author' => '1', 'notification_send_modified' => '1']);
+        $notice  = Notices::notice(actor: Notices::ACTOR, author: Notices::ACTOR, modifier: Notices::ACTOR);
+        $result  = $this->notifier->notify($options, $notice);
+
+        // The actor is left out, 31 is blocked.
+        self::assertSame([20], $this->messages->receivers());
+        self::assertSame(1, $result->superUserFallbacks);
+        self::assertSame(0, $result->itemsWithoutRecipients);
+    }
+
+    public function testNoFallbackWhenSomebodyChosenGetsIt(): void
+    {
+        $this->users->superUsers = [20];
+
+        $result = $this->notifier->notify(Notices::options(['notification_receivers' => ['30']]), Notices::notice());
+
+        self::assertSame([30], $this->messages->receivers());
+        self::assertSame(0, $result->superUserFallbacks);
+    }
+
+    public function testTheFallbackAlsoCoversChosenUsersWhoCannotReceiveIt(): void
+    {
+        $this->users->superUsers = [20];
+
+        $result = $this->notifier->notify(Notices::options(['notification_receivers' => ['31']]), Notices::notice());
+
+        self::assertSame([20], $this->messages->receivers());
+        self::assertSame(1, $result->superUserFallbacks);
+    }
+
+    public function testTheFallbackCanBeSwitchedOff(): void
+    {
+        $this->users->superUsers = [20];
+
+        $options = Notices::options(['notification_fallback_super_users' => '0']);
+        $result  = $this->notifier->notify($options, Notices::notice());
+
+        self::assertSame([], $this->messages->sent);
+        self::assertSame(1, $result->itemsWithoutRecipients);
+    }
+
+    public function testNoSuperUserToFallBackOnIsReported(): void
+    {
+        $this->users->superUsers = [Notices::ACTOR];
+
+        $result = $this->notifier->notify(Notices::options(), Notices::notice());
+
+        self::assertFalse($result->sentAnything());
+        self::assertSame(1, $result->itemsWithoutRecipients);
+        self::assertSame(0, $result->superUserFallbacks);
+    }
+
     public function testAUserThatDoesNotExistIsSkipped(): void
     {
         $result = $this->notifier->notify(Notices::options(['notification_receivers' => ['999', '20']]), Notices::notice());

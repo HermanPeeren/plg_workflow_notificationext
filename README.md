@@ -10,10 +10,19 @@ Per transition (Workflows → the workflow → Transitions → Notification) you
   or both;
 - **Additional Message Text**: added to the notification (it may be a language key);
 - the receivers: **User Groups**, single **Users**, the item's **Original Author**, its
-  **Last Modifier**, and the **Current User** (the one who runs the transition).
+  **Last Modifier**, and the **Current User** (the one who runs the transition);
+- **If Nobody Else: Super Users** (on by default): when none of the chosen receivers gets
+  the notification, it goes to the Super Users.
 
 Every receiver gets one notification, also when they are in several of those lists. The
 one who runs the transition is left out, unless "Send to Current User" is on.
+
+A notification never silently reaches nobody. If nobody chosen can get it (nobody chosen,
+or only the one who runs the transition, or only users who cannot receive it), it goes to
+the active Super Users who receive system emails, as Joomla's update notifications do,
+with a notice to the one who ran the transition. With the fallback switched off, the
+notice says that nothing was sent. (Joomla's own plugin then sends nothing, without a
+word: [discussion 47078](https://github.com/joomla/joomla-cms/discussions/47078).)
 
 - A **private message** (Joomla's Private Messages, com_messages) only reaches users who
   can read them: administrator access and access to Private Messages (by default the
@@ -22,7 +31,8 @@ one who runs the transition is left out, unless "Send to Current User" is on.
   the mail template **Workflow - Notification Extended: Transition** (System → Global
   Configuration → Mail Templates), which you can change per language. Its tags:
   `{TITLE}`, `{TRANSITION}`, `{STAGE}`, `{ACTOR}`, `{RECEIVER}`, `{TEXT}`,
-  `{ITEM_ADMIN_URL}`, `{SITENAME}`, `{SITEURL}`.
+  `{ITEM_ADMIN_URL}`, `{SITENAME}`, `{SITEURL}`. (Joomla's own plugin has no mail
+  template: [discussion 47076](https://github.com/joomla/joomla-cms/discussions/47076).)
 - The language of a notification is the receiver's administrator language, else their
   site language, else the site's default administrator language.
 
@@ -64,7 +74,11 @@ Requires Joomla 6.1 or later and PHP 8.3 or later.
 ## Differences from Joomla's Workflow - Notification
 
 - Also the author, the last modifier and the current user can be notified, and email is
-  possible next to private messages.
+  possible next to private messages, through a mail template (discussion 47076).
+- A notification that reaches nobody goes to the Super Users, or at least says so
+  (discussion 47078).
+- An existing transition that never stored "Send Notification" shows it as No, which is
+  what it does; Joomla's form shows Yes.
 - The notification is in the receiver's language, not in that of the one who runs the
   transition.
 - A locked inbox is respected (core reads a setting name that does not exist).

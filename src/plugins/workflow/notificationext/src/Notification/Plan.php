@@ -22,10 +22,13 @@ final class Plan
 	/**
 	 * @param   list<Recipient>  $messages  Recipients of a private message
 	 * @param   list<Recipient>  $emails    Recipients of an email
+	 * @param   bool             $fallback  The recipients are the Super Users, because
+	 *                                      nobody chosen in the transition could get it
 	 */
 	public function __construct(
 		public readonly array $messages,
-		public readonly array $emails
+		public readonly array $emails,
+		public readonly bool $fallback = false
 	) {
 	}
 

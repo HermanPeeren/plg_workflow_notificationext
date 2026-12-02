@@ -73,6 +73,7 @@ Factory::$application = $app;
 // The extensions' namespaces; the application only maps them when it runs.
 $app->createExtensionNamespaceMap();
 $app->loadLanguage();
+$app->getLanguage()->load('com_messages', JPATH_ADMINISTRATOR);
 
 $config = $app->getConfig();
 
@@ -129,9 +130,10 @@ $model = static function () use ($app): ArticleModel {
 
 /**
  * A new article in this category, in the first stage of its workflow, written by Alice
- * and last modified by Mia. Stored with the table: ArticleModel::save() needs a web request.
+ * and last modified by Mia, unless told otherwise. Stored with the table:
+ * ArticleModel::save() needs a web request.
  */
-$article = static function (int $categoryId, int $stageId) use ($db, $u): int {
+$article = static function (int $categoryId, int $stageId, ?int $author = null, ?int $modifier = null) use ($db, $u): int {
     $table = new Content($db);
     $now   = Factory::getDate()->toSql();
     $title = 'Check ' . uniqid();
@@ -139,7 +141,7 @@ $article = static function (int $categoryId, int $stageId) use ($db, $u): int {
     $table->bind([
         'title' => $title, 'alias' => strtolower(str_replace(' ', '-', $title)), 'catid' => $categoryId,
         'introtext' => 'Text', 'fulltext' => '', 'state' => 0, 'language' => '*', 'access' => 1,
-        'created' => $now, 'created_by' => (int) $u['alice'], 'modified' => $now, 'modified_by' => (int) $u['mia'],
+        'created' => $now, 'created_by' => $author ?? (int) $u['alice'], 'modified' => $now, 'modified_by' => $modifier ?? (int) $u['mia'],
         'metakey' => '', 'metadesc' => '', 'metadata' => '{}', 'attribs' => '{}', 'images' => '{}', 'urls' => '{}',
         'note' => '', 'publish_up' => $now,
     ]);
@@ -153,7 +155,7 @@ $article = static function (int $categoryId, int $stageId) use ($db, $u): int {
     $db->insertObject('#__workflow_associations', $association);
 
     // Table::store() made the current user the modifier.
-    $modifier = (int) $u['mia'];
+    $modifier ??= (int) $u['mia'];
     $query    = $db->createQuery()
         ->update($db->quoteName('#__content'))
         ->set($db->quoteName('modified_by') . ' = :modifier')
@@ -259,6 +261,17 @@ if (!$included) {
         ['admin@example.invalid', 'alice@example.invalid'],
         array_keys($r['mails'])
     );
+
+    echo "Nobody chosen gets it (discussion 47078): the Super Users do:\n";
+
+    $own = $article((int) $ids['categories']['notify'], (int) $ids['stages']['Draft'], (int) $u['admin'], (int) $u['admin']);
+    $r   = $transition($own, (int) $t['Own Submit [test]']);
+    $check('Own Submit: private message to Sam (Super User), not to admin (actor, author and modifier)', [$u['sam']], $receivers($r));
+    $check('Own Submit: mail to Sam', ['sam@example.invalid'], array_keys($r['mails']));
+
+    $own = $article((int) $ids['categories']['notify'], (int) $ids['stages']['Draft'], (int) $u['admin'], (int) $u['admin']);
+    $r   = $transition($own, (int) $t['Own Quiet Submit [test]']);
+    $check('Own Quiet Submit (fallback off): nothing', [[], []], [$receivers($r), $r['mails']]);
 
     echo "Silent [test] is excluded:\n";
 

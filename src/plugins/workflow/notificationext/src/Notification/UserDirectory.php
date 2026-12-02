@@ -36,4 +36,12 @@ interface UserDirectory
 	 * @return  list<Recipient>
 	 */
 	public function recipients(array $ids): array;
+
+	/**
+	 * The Super Users who receive system emails: unblocked, "Receive System Emails" on,
+	 * in a group with core.admin on the site. As Joomla's update notifications choose them.
+	 *
+	 * @return  list<int>  User IDs
+	 */
+	public function superUsers(): array;
 }

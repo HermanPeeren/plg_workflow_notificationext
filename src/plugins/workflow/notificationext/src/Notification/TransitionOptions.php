@@ -18,7 +18,9 @@ namespace Yepr\Plugin\Workflow\Notificationext\Notification;
  * The notification settings of one transition (forms/action.xml), normalised.
  *
  * An option that is missing (a transition saved before this plugin was installed)
- * counts as "no": nobody is notified who was not chosen.
+ * counts as "no": nobody is notified who was not chosen. Except the Super Users
+ * fallback: in a transition that sends notifications, it is on unless
+ * switched off, so that a notification never silently reaches nobody.
  */
 final class TransitionOptions
 {
@@ -31,6 +33,7 @@ final class TransitionOptions
 	 * @param   bool       $author       Notify the item's author (created_by)
 	 * @param   bool       $modifier     Notify the item's last modifier (modified_by)
 	 * @param   bool       $currentUser  Notify the user who performed the transition
+	 * @param   bool       $superUsers   If nobody of the above gets it: the Super Users
 	 */
 	public function __construct(
 		public readonly bool $enabled,
@@ -40,7 +43,8 @@ final class TransitionOptions
 		public readonly array $users,
 		public readonly bool $author,
 		public readonly bool $modifier,
-		public readonly bool $currentUser
+		public readonly bool $currentUser,
+		public readonly bool $superUsers = true
 	) {
 	}
 
@@ -57,7 +61,8 @@ final class TransitionOptions
 			self::ids($options['notification_receivers'] ?? null),
 			self::flag($options['notification_send_author'] ?? null),
 			self::flag($options['notification_send_modified'] ?? null),
-			self::flag($options['notification_send_current_user'] ?? null)
+			self::flag($options['notification_send_current_user'] ?? null),
+			self::flag($options['notification_fallback_super_users'] ?? true)
 		);
 	}
 

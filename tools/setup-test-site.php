@@ -186,6 +186,7 @@ $users = [
     'nina'  => ['Nina Noemail [test]', '', [7, $reviewers], 0, []],
     'ed'    => ['Ed Editor [test]', 'ed@example.invalid', [7], 0, []],
     'alice' => ['Alice Author [test]', 'alice@example.invalid', [3], 0, []],
+    'sam'   => ['Sam Super [test]', 'sam@example.invalid', [8], 0, []],
 ];
 
 $userIds = array_fill_keys(array_keys($users), 0);
@@ -211,6 +212,9 @@ foreach ($users as $key => [$name, $email, $groups, $block, $userParams]) {
 
     $userIds[$key] = $id;
 }
+
+// Sam, a Super User, receives system emails: the Super Users fallback reaches him.
+$execute('UPDATE #__users SET sendEmail = 1 WHERE id = ' . (int) $userIds['sam']);
 
 // Lars locked his inbox.
 $execute("DELETE FROM #__messages_cfg WHERE user_id = " . (int) $userIds['lars']);
@@ -317,6 +321,18 @@ $transitions = [
         'notification_delivery'          => 'email',
         'notification_send_author'       => '1',
         'notification_send_current_user' => '1',
+    ])],
+    // joomla/joomla-cms discussion 47078: only the author and the last modifier, who are
+    // the user performing the transition: the notification falls back to the Super Users.
+    [$notify, 'Own Submit [test]', $notifyStages['Draft'], $notifyStages['Review'], $send([
+        'notification_delivery'      => 'both',
+        'notification_send_author'   => '1',
+        'notification_send_modified' => '1',
+    ])],
+    [$notify, 'Own Quiet Submit [test]', $notifyStages['Draft'], $notifyStages['Review'], $send([
+        'notification_send_author'          => '1',
+        'notification_send_modified'        => '1',
+        'notification_fallback_super_users' => '0',
     ])],
     [$silent, 'Silent Submit [test]', $silentStages['Silent Draft'], $silentStages['Silent Review'], $send([
         'notification_delivery'    => 'both',

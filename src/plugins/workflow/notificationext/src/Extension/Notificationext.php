@@ -85,13 +85,26 @@ final class Notificationext extends CMSPlugin implements SubscriberInterface
 
 	/**
 	 * The transition form gets the notification actions, in a workflow this plugin works in.
+	 *
+	 * An existing transition that never stored "Send Notification" (such as those Joomla
+	 * installs) sends nothing; the form shows that, instead of the default Yes.
 	 */
 	public function onContentPrepareForm(PrepareFormEvent $event): void
 	{
 		$form = $event->getForm();
 
-		if ($form->getName() === 'com_workflow.transition') {
-			$this->enhanceWorkflowTransitionForm($form, $event->getData());
+		if ($form->getName() !== 'com_workflow.transition') {
+			return;
+		}
+
+		$data = (object) $event->getData();
+
+		if (!$this->enhanceWorkflowTransitionForm($form, $data)) {
+			return;
+		}
+
+		if ((int) ($data->id ?? 0) > 0 && !\array_key_exists('notification_send_mail', $this->optionsOf($data))) {
+			$form->setFieldAttribute('notification_send_mail', 'default', '0', 'options');
 		}
 	}
 
@@ -193,6 +206,10 @@ final class Notificationext extends CMSPlugin implements SubscriberInterface
 
 		if ($result->sentAnything()) {
 			$app->enqueueMessage(Text::sprintf('PLG_WORKFLOW_NOTIFICATIONEXT_SENT', $result->messagesSent, $result->emailsSent), 'message');
+		}
+
+		if ($result->superUserFallbacks > 0) {
+			$app->enqueueMessage(Text::_('PLG_WORKFLOW_NOTIFICATIONEXT_FALLBACK_SENT'), 'notice');
 		}
 
 		if ($result->messageErrors !== []) {

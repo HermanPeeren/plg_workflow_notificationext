@@ -103,6 +103,19 @@
 				<option value="0">JNO</option>
 				<option value="1">JYES</option>
 			</field>
+			<field
+				name="notification_fallback_super_users"
+				type="radio"
+				label="PLG_WORKFLOW_NOTIFICATIONEXT_FALLBACK_SUPER_USERS_LABEL"
+				description="PLG_WORKFLOW_NOTIFICATIONEXT_FALLBACK_SUPER_USERS_DESC"
+				layout="joomla.form.field.radio.switcher"
+				default="1"
+				filter="boolean"
+				showon="notification_send_mail:1"
+			>
+				<option value="0">JNO</option>
+				<option value="1">JYES</option>
+			</field>
 		</fieldset>
 	</fields>
 </form>

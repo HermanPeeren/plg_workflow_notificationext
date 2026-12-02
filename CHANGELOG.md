@@ -20,6 +20,12 @@ Workflow - Notification plugin.
   have an address.
 - "Send to Current User" is off by default; the one who runs the transition is left out
   of every list unless it is on.
+- If Nobody Else: Super Users (on by default): a notification that none of the chosen
+  receivers gets goes to the active Super Users who receive system emails, as Joomla's
+  update notifications do, with a notice; switched off, a notice says nothing was sent
+  ([discussion 47078](https://github.com/joomla/joomla-cms/discussions/47078)).
+- An existing transition without a stored "Send Notification" shows No in the form, as
+  it behaves, instead of the form's default Yes.
 - Titles, names and the additional text are escaped in the private message.
 - Fixed: an undefined item when the item could not be loaded; the Users field's
   description.
