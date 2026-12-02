@@ -66,6 +66,15 @@ final class TransitionOptions
 		);
 	}
 
+	/**
+	 * Does the transition name anybody to notify? The Super Users fallback doesn't count:
+	 * it is for chosen receivers who can't receive the notification.
+	 */
+	public function hasReceivers(): bool
+	{
+		return $this->groups !== [] || $this->users !== [] || $this->author || $this->modifier || $this->currentUser;
+	}
+
 	private static function flag(mixed $value): bool
 	{
 		if (\is_bool($value)) {

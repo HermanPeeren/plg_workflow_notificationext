@@ -113,12 +113,59 @@ final class MessageBuilderTest extends TestCase
                 'actor'          => 'Ann Actor',
                 'receiver'       => 'User 20',
                 'text'           => 'Graag nakijken',
+                'admin'          => [['item_admin_url' => 'http://localhost/site/administrator/index.php?option=com_content&task=article.edit&id=7']],
+                'site'           => [],
                 'item_admin_url' => 'http://localhost/site/administrator/index.php?option=com_content&task=article.edit&id=7',
+                'item_site_url'  => '',
                 'sitename'       => 'Test site',
                 'siteurl'        => 'http://localhost/site/',
             ],
             $data
         );
+    }
+
+    public function testAUserWithoutTheAdministratorGetsTheSiteLinkOfAPublishedItem(): void
+    {
+        $notice  = Notices::notice(siteUrl: 'http://localhost/site/my-article', siteEditUrl: 'http://localhost/site/edit/7');
+        $builder = new MessageBuilder($notice, '');
+        $data    = $builder->templateData($this->translators->forLanguage('en-GB'), FakeUserDirectory::user(30, mayReceiveMessages: false));
+
+        self::assertSame([], $data['admin']);
+        self::assertSame('', $data['item_admin_url']);
+        self::assertSame([['item_site_url' => 'http://localhost/site/my-article']], $data['site']);
+        self::assertSame('http://localhost/site/my-article', $data['item_site_url']);
+    }
+
+    public function testBeforePublishingTheAuthorGetsTheEditLinkOnTheSite(): void
+    {
+        $builder = new MessageBuilder(Notices::notice(siteEditUrl: 'http://localhost/site/edit/7'), '');
+        $author  = FakeUserDirectory::user(Notices::AUTHOR, mayReceiveMessages: false);
+        $data    = $builder->templateData($this->translators->forLanguage('en-GB'), $author);
+
+        self::assertSame([['item_site_url' => 'http://localhost/site/edit/7']], $data['site']);
+        self::assertSame([], $data['admin']);
+    }
+
+    public function testBeforePublishingOthersWithoutTheAdministratorGetNoLink(): void
+    {
+        $builder = new MessageBuilder(Notices::notice(siteEditUrl: 'http://localhost/site/edit/7'), '');
+        $data    = $builder->templateData($this->translators->forLanguage('en-GB'), FakeUserDirectory::user(30, mayReceiveMessages: false));
+
+        self::assertSame([], $data['site']);
+        self::assertSame([], $data['admin']);
+        self::assertSame('', $data['item_site_url']);
+        self::assertSame('', $data['item_admin_url']);
+    }
+
+    public function testAUserWithTheAdministratorGetsOnlyThatLink(): void
+    {
+        $builder = new MessageBuilder(Notices::notice(siteUrl: 'http://localhost/site/my-article'), '');
+        $editor  = FakeUserDirectory::user(20, mayReceiveMessages: false, backendAccess: true);
+        $data    = $builder->templateData($this->translators->forLanguage('en-GB'), $editor);
+
+        self::assertSame([['item_admin_url' => Notices::notice()->itemAdminUrl]], $data['admin']);
+        self::assertSame([], $data['site']);
+        self::assertSame('', $data['item_site_url']);
     }
 
     public function testNoExtraTextIsAnEmptyTag(): void

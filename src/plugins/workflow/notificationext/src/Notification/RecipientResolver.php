@@ -25,7 +25,8 @@ namespace Yepr\Plugin\Workflow\Notificationext\Notification;
  *    on: then always, otherwise never, also not as a member of a group, as the author
  *    or as the last modifier.
  * 2. plan(): of those users, who gets a private message and who an email, given the
- *    delivery of the transition and what each user can receive.
+ *    delivery of the transition and what each user can receive. With "private message,
+ *    else email", a user who can't get a private message gets an email instead.
  */
 final class RecipientResolver
 {
@@ -102,11 +103,13 @@ final class RecipientResolver
 
 			$seen[$recipient->id] = true;
 
-			if ($delivery->sendsMessage() && $recipient->canReceiveMessage()) {
+			$message = $delivery->sendsMessage() && $recipient->canReceiveMessage();
+
+			if ($message) {
 				$messages[] = $recipient;
 			}
 
-			if ($delivery->sendsEmail() && $recipient->canReceiveEmail()) {
+			if ($delivery->sendsEmail() && $recipient->canReceiveEmail() && !($message && $delivery->emailsOnlyWithoutMessage())) {
 				$emails[] = $recipient;
 			}
 		}

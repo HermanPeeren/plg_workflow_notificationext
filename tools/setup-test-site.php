@@ -154,8 +154,8 @@ $hasLanguage = (int) $db->setQuery(
 
 if ($hasLanguage === 0) {
     $add('#__extensions', [
-        'package_id' => 0, 'name' => 'Nederlands [test]', 'type' => 'language', 'element' => 'nl-NL', 'folder' => '',
-        'client_id' => 1, 'enabled' => 1, 'access' => 0, 'protected' => 0, 'locked' => 0,
+        'package_id'     => 0, 'name' => 'Nederlands [test]', 'type' => 'language', 'element' => 'nl-NL', 'folder' => '',
+        'client_id'      => 1, 'enabled' => 1, 'access' => 0, 'protected' => 0, 'locked' => 0,
         'manifest_cache' => '{}', 'params' => '{}', 'custom_data' => '', 'ordering' => 0, 'state' => 0, 'note' => '',
     ]);
 }
@@ -200,9 +200,9 @@ foreach ($users as $key => [$name, $email, $groups, $block, $userParams]) {
             'name' => $name, 'username' => $username, 'email' => $email,
             // Nobody can log in with this: it is no password hash of anything.
             'password' => '!' . bin2hex(random_bytes(16)),
-            'block' => $block, 'sendEmail' => 0, 'registerDate' => $now, 'lastvisitDate' => null, 'activation' => '',
-            'params' => json_encode($userParams), 'lastResetTime' => null, 'resetCount' => 0, 'requireReset' => 0,
-            'otpKey' => '', 'otep' => '', 'authProvider' => '',
+            'block'    => $block, 'sendEmail' => 0, 'registerDate' => $now, 'lastvisitDate' => null, 'activation' => '',
+            'params'   => json_encode($userParams), 'lastResetTime' => null, 'resetCount' => 0, 'requireReset' => 0,
+            'otpKey'   => '', 'otep' => '', 'authProvider' => '',
         ]);
 
         foreach ($groups as $groupId) {
@@ -217,7 +217,7 @@ foreach ($users as $key => [$name, $email, $groups, $block, $userParams]) {
 $execute('UPDATE #__users SET sendEmail = 1 WHERE id = ' . (int) $userIds['sam']);
 
 // Lars locked his inbox.
-$execute("DELETE FROM #__messages_cfg WHERE user_id = " . (int) $userIds['lars']);
+$execute('DELETE FROM #__messages_cfg WHERE user_id = ' . (int) $userIds['lars']);
 $add('#__messages_cfg', ['user_id' => $userIds['lars'], 'cfg_name' => 'lock', 'cfg_value' => '1']);
 
 // The admin: the Super User the specs log in with.
@@ -226,9 +226,9 @@ $admin = $find('#__users', 'admin', [], 'username');
 // The workflows and their stages.
 $workflow = static function (string $title) use ($find, $insert, $now): int {
     return $find('#__workflows', $title) ?: $insert('#__workflows', [
-        'asset_id' => 0, 'published' => 1, 'title' => $title, 'description' => '',
+        'asset_id'  => 0, 'published' => 1, 'title' => $title, 'description' => '',
         'extension' => 'com_content.article', 'default' => 0, 'ordering' => 2,
-        'created' => $now, 'created_by' => 0, 'modified' => $now, 'modified_by' => 0,
+        'created'   => $now, 'created_by' => 0, 'modified' => $now, 'modified_by' => 0,
     ]);
 };
 
@@ -244,7 +244,7 @@ $stages = static function (int $workflowId, array $titles) use ($find, $insert):
         $ids[$title] = $find('#__workflow_stages', $title, ['workflow_id' => $workflowId])
             ?: $insert('#__workflow_stages', [
                 'asset_id' => 0, 'ordering' => \count($ids) + 1, 'workflow_id' => $workflowId, 'published' => 1,
-                'title' => $title, 'description' => '', 'default' => $default,
+                'title'    => $title, 'description' => '', 'default' => $default,
             ]);
     }
 
@@ -334,6 +334,18 @@ $transitions = [
         'notification_send_modified'        => '1',
         'notification_fallback_super_users' => '0',
     ])],
+    // "Private message, else email": Alice (Author, no administrator) and Lars (locked
+    // inbox) get an email; Alice's has a link on the site, not in the administrator.
+    [$notify, 'Author Submit [test]', $notifyStages['Draft'], $notifyStages['Review'], $send([
+        'notification_delivery'    => 'message_or_email',
+        'notification_groups'      => [(string) $reviewers],
+        'notification_send_author' => '1',
+    ])],
+    [$notify, 'Author Publish [test]', $notifyStages['Review'], $notifyStages['Published'], $send([
+        'publishing'               => '1',
+        'notification_delivery'    => 'message_or_email',
+        'notification_send_author' => '1',
+    ])],
     // Saved with core's Workflow - Notification: no Send As stored, so it sends an email.
     [$notify, 'Core Submit [test]', $notifyStages['Draft'], $notifyStages['Review'], [
         'publishing'             => '',
@@ -357,8 +369,8 @@ foreach ($transitions as [$workflowId, $title, $from, $to, $options]) {
     if ($id === 0) {
         $id = $insert('#__workflow_transitions', [
             'asset_id' => 0, 'ordering' => \count($transitionIds) + 1, 'workflow_id' => $workflowId, 'published' => 1,
-            'title' => $title, 'description' => '', 'from_stage_id' => $from, 'to_stage_id' => $to,
-            'options' => json_encode($options),
+            'title'    => $title, 'description' => '', 'from_stage_id' => $from, 'to_stage_id' => $to,
+            'options'  => json_encode($options),
         ]);
     } else {
         $update('#__workflow_transitions', ['id' => $id, 'options' => json_encode($options)], 'id');

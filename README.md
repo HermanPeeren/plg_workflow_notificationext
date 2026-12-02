@@ -7,7 +7,8 @@ Per transition (Workflows → the workflow → Transitions → Notification) you
 
 - **Send Notification**: on or off;
 - **Send As**: email (the default), private message (as Joomla's own Notification
-  plugin), or both;
+  plugin), both, or **private message, else email**: a private message to who can read
+  one, an email to the others (such as Authors, who have no administrator access);
 - **Additional Message Text**: added to the notification (it may be a language key);
 - the receivers: **User Groups**, single **Users**, the item's **Original Author**, its
   **Last Modifier**, and the **Current User** (the one who runs the transition);
@@ -17,10 +18,14 @@ Per transition (Workflows → the workflow → Transitions → Notification) you
 Every receiver gets one notification, also when they are in several of those lists. The
 one who runs the transition is left out, unless "Send to Current User" is on.
 
-A notification never silently reaches nobody. If nobody chosen can get it (nobody chosen,
-or only the one who runs the transition, or only users who cannot receive it), it goes to
-the active Super Users who receive system emails, as Joomla's update notifications do,
-with a notice to the one who ran the transition. With the fallback switched off, the
+A transition saved with Send Notification on but no receiver chosen gets Send
+Notification switched off, with a warning. A transition that sends only private messages
+to a user group with members who can't read them gets a warning too.
+
+A notification never silently reaches nobody. If none of the chosen receivers can get it
+(only the one who runs the transition, or only users who cannot receive it), it goes to
+the active Super Users who have "Receive System Emails" on, as Joomla's update
+notifications do, with a notice to the one who ran the transition. With the fallback switched off, the
 notice says that nothing was sent. (Joomla's own plugin then sends nothing, without a
 word: [discussion 47078](https://github.com/joomla/joomla-cms/discussions/47078).)
 
@@ -31,8 +36,18 @@ word: [discussion 47078](https://github.com/joomla/joomla-cms/discussions/47078)
   the mail template **Workflow - Notification Extended: Transition** (System → Global
   Configuration → Mail Templates), which you can change per language. Its tags:
   `{TITLE}`, `{TRANSITION}`, `{STAGE}`, `{ACTOR}`, `{RECEIVER}`, `{TEXT}`,
-  `{ITEM_ADMIN_URL}`, `{SITENAME}`, `{SITEURL}`. (Joomla's own plugin has no mail
+  `{SITENAME}`, `{SITEURL}`, and the links below. (Joomla's own plugin has no mail
   template: [discussion 47076](https://github.com/joomla/joomla-cms/discussions/47076).)
+- **The link to the item** depends on the receiver:
+  - who may log in to the administrator gets the link there: the block
+    `{ADMIN}...{ITEM_ADMIN_URL}...{/ADMIN}`;
+  - anybody else gets a link on the site: the block `{SITE}...{ITEM_SITE_URL}...{/SITE}`.
+    For an article that is published after the transition, its page; before that, its
+    author gets the page to edit it on the site (Authors may edit their own articles).
+    Others, and items of other components, get no link: the block is left out.
+
+  Whether the article is published after the transition comes from Workflow -
+  Publishing's setting in the same transition, or else from the article's state.
 - The language of a notification is the receiver's administrator language, else their
   site language, else the site's default administrator language.
 
@@ -77,7 +92,8 @@ Requires Joomla 6.1 or later and PHP 8.3 or later.
 
 - Also the author, the last modifier and the current user can be notified.
 - Email by default, through a mail template (discussion 47076), so also users without
-  administrator access are reached; private messages are still possible.
+  administrator access are reached, with a link on the site; private messages are still
+  possible, also with an email to who can't read them.
 - A notification that reaches nobody goes to the Super Users, or at least says so
   (discussion 47078).
 - An existing transition that never stored "Send Notification" shows it as No, which is
@@ -96,7 +112,10 @@ Requires Joomla 6.1 or later and PHP 8.3 or later.
   email too, if the receiver has that on (Private Messages → Options, "Email New
   Messages"). With delivery "both", such a receiver gets two emails.
 - Managers cannot receive private messages by default: they have no access to Private
-  Messages. Use email for them, or give the group that access.
+  Messages. Use email or "private message, else email" for them, or give the group that
+  access.
+- A link on the site only for articles. A published article's page only opens for a
+  receiver whose access level allows it.
 
 See [docs/development.md](docs/development.md) for development, and
 [docs/security-review.md](docs/security-review.md) for the security review.

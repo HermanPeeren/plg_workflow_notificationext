@@ -37,12 +37,19 @@ final class TransitionMail
 
 	/**
 	 * The tags, as com_mails lists them (lower case; in a template they are {UPPER}).
+	 *
+	 * {ADMIN}...{/ADMIN} and {SITE}...{/SITE} are blocks: the first is only there for a
+	 * receiver who may log in to the administrator, the second for others with a link on
+	 * the site. Inside them: {ITEM_ADMIN_URL} and {ITEM_SITE_URL}.
 	 */
-	public const TAGS = ['title', 'transition', 'stage', 'actor', 'receiver', 'text', 'item_admin_url', 'sitename', 'siteurl'];
+	public const TAGS = [
+		'title', 'transition', 'stage', 'actor', 'receiver', 'text',
+		'admin', 'site', 'item_admin_url', 'item_site_url', 'sitename', 'siteurl',
+	];
 
 	/**
 	 * The tags whose values are escaped in an HTML mail: everything that is text.
-	 * The two URLs are built by the plugin.
+	 * The URLs are built by the plugin; the blocks are lists, not text.
 	 */
 	public const UNSAFE_TAGS = ['title', 'transition', 'stage', 'actor', 'receiver', 'text', 'sitename'];
 }

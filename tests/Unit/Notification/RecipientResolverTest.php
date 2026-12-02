@@ -251,6 +251,23 @@ final class RecipientResolverTest extends TestCase
         self::assertFalse($plan->isEmpty());
     }
 
+    public function testMessageOrEmailSendsAnEmailToWhoCannotGetAMessage(): void
+    {
+        $recipients = [
+            FakeUserDirectory::user(20),
+            FakeUserDirectory::user(22, mayReceiveMessages: false),
+            FakeUserDirectory::user(23, inboxLocked: true),
+            FakeUserDirectory::user(24, email: ''),
+            FakeUserDirectory::user(25, mayReceiveMessages: false, email: ''),
+            FakeUserDirectory::user(26, blocked: true),
+        ];
+
+        $plan = RecipientResolver::plan($recipients, Delivery::MessageOrEmail);
+
+        self::assertSame([20, 24], self::ids($plan->messages));
+        self::assertSame([22, 23], self::ids($plan->emails));
+    }
+
     public function testNobodyWhoCanReceiveAnythingIsAnEmptyPlan(): void
     {
         $plan = RecipientResolver::plan([FakeUserDirectory::user(25, email: '', inboxLocked: true)], Delivery::Both);

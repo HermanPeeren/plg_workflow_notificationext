@@ -31,7 +31,7 @@ $included  = \in_array('--included', $arguments, true);
 $arguments = array_values(array_diff($arguments, ['--included']));
 $root      = \dirname(__DIR__);
 $site      = realpath($arguments[0] ?? $root . '/joomla');
-$mailDir = $root . '/build/tmp/mail';
+$mailDir   = $root . '/build/tmp/mail';
 
 if ($site === false || !is_file($site . '/configuration.php')) {
     fwrite(STDERR, "No Joomla site there.\n");
@@ -67,7 +67,7 @@ $container->alias('session', 'session.cli')
     ->alias(\Joomla\Session\Session::class, 'session.cli')
     ->alias(\Joomla\Session\SessionInterface::class, 'session.cli');
 
-$app = $container->get(\Joomla\CMS\Application\AdministratorApplication::class);
+$app                  = $container->get(\Joomla\CMS\Application\AdministratorApplication::class);
 Factory::$application = $app;
 
 // The extensions' namespaces; the application only maps them when it runs.
@@ -139,11 +139,11 @@ $article = static function (int $categoryId, int $stageId, ?int $author = null, 
     $title = 'Check ' . uniqid();
 
     $table->bind([
-        'title' => $title, 'alias' => strtolower(str_replace(' ', '-', $title)), 'catid' => $categoryId,
+        'title'     => $title, 'alias' => strtolower(str_replace(' ', '-', $title)), 'catid' => $categoryId,
         'introtext' => 'Text', 'fulltext' => '', 'state' => 0, 'language' => '*', 'access' => 1,
-        'created' => $now, 'created_by' => $author ?? (int) $u['alice'], 'modified' => $now, 'modified_by' => $modifier ?? (int) $u['mia'],
-        'metakey' => '', 'metadesc' => '', 'metadata' => '{}', 'attribs' => '{}', 'images' => '{}', 'urls' => '{}',
-        'note' => '', 'publish_up' => $now,
+        'created'   => $now, 'created_by' => $author ?? (int) $u['alice'], 'modified' => $now, 'modified_by' => $modifier ?? (int) $u['mia'],
+        'metakey'   => '', 'metadesc' => '', 'metadata' => '{}', 'attribs' => '{}', 'images' => '{}', 'urls' => '{}',
+        'note'      => '', 'publish_up' => $now,
     ]);
 
     if (!$table->check() || !$table->store()) {
@@ -156,7 +156,7 @@ $article = static function (int $categoryId, int $stageId, ?int $author = null, 
 
     // Table::store() made the current user the modifier.
     $modifier ??= (int) $u['mia'];
-    $query    = $db->createQuery()
+    $query = $db->createQuery()
         ->update($db->quoteName('#__content'))
         ->set($db->quoteName('modified_by') . ' = :modifier')
         ->where($db->quoteName('id') . ' = :id')
@@ -210,7 +210,16 @@ $transition = static function (int $articleId, int $transitionId) use ($model, $
 
         // Only the transition mail, not com_messages' "you have a new message".
         if (str_contains($decoded, 'is now in stage') || str_contains($decoded, 'is nu in fase')) {
-            $mails[$to[1] ?? '?'] = $decoded;
+            // The subject, then the body (a plain-text mail).
+            [$head, $body] = array_pad(preg_split('/\r?\n\r?\n/', $raw, 2) ?: [], 2, '');
+
+            if (preg_match('/^Content-Transfer-Encoding: quoted-printable/mi', $head)) {
+                $body = quoted_printable_decode($body);
+            } elseif (preg_match('/^Content-Transfer-Encoding: base64/mi', $head)) {
+                $body = (string) base64_decode($body);
+            }
+
+            $mails[$to[1] ?? '?'] = $decoded . "\n" . $body;
         }
     }
 
@@ -253,6 +262,23 @@ if (!$included) {
     );
     $check('Publish: Mia\'s mail is in Dutch', true, str_contains($r['mails']['mia@example.invalid'] ?? '', 'is nu in fase Published'));
     $check('Publish: Ed\'s mail is in English', true, str_contains($r['mails']['ed@example.invalid'] ?? '', 'is now in stage Published'));
+    $check(
+        'Publish: Ed (administrator) gets the link in the administrator, not on the site',
+        [true, false],
+        [
+            str_contains($r['mails']['ed@example.invalid'] ?? '', 'Open it in the administrator'),
+            str_contains($r['mails']['ed@example.invalid'] ?? '', 'Open it on the site'),
+        ]
+    );
+    $check(
+        'Publish: Alice (Author, not published) gets the link to edit it on the site, not in the administrator',
+        [false, true, true],
+        [
+            str_contains($r['mails']['alice@example.invalid'] ?? '', 'Open it in the administrator'),
+            str_contains($r['mails']['alice@example.invalid'] ?? '', 'Open it on the site'),
+            str_contains($r['mails']['alice@example.invalid'] ?? '', 'a_id=' . $a),
+        ]
+    );
 
     $r = $transition($a, (int) $t['Back to Draft [test]']);
     $check('Back to Draft: no private messages', [], $receivers($r));
@@ -268,6 +294,37 @@ if (!$included) {
         'Core Submit: mails to the Reviewers with an address (Lars, Mia), not Bob (blocked), Nina (no address)',
         ['lars@example.invalid', 'mia@example.invalid'],
         array_keys($r['mails'])
+    );
+
+    echo "Private message, else email:\n";
+
+    $b = $article((int) $ids['categories']['notify'], (int) $ids['stages']['Draft']);
+    $r = $transition($b, (int) $t['Author Submit [test]']);
+    $check('Author Submit: private messages to Mia and Nina', [$u['mia'], $u['nina']], $receivers($r));
+    $check(
+        'Author Submit: mails to Alice (no administrator) and Lars (locked inbox), not to Mia and Nina',
+        ['alice@example.invalid', 'lars@example.invalid'],
+        array_keys($r['mails'])
+    );
+    $check(
+        'Author Submit: Lars gets the link in the administrator, Alice the one to edit it on the site',
+        [true, false, true],
+        [
+            str_contains($r['mails']['lars@example.invalid'] ?? '', 'Open it in the administrator'),
+            str_contains($r['mails']['alice@example.invalid'] ?? '', 'Open it in the administrator'),
+            str_contains($r['mails']['alice@example.invalid'] ?? '', 'a_id=' . $b),
+        ]
+    );
+
+    $r = $transition($b, (int) $t['Author Publish [test]']);
+    $check('Author Publish: a mail to Alice', ['alice@example.invalid'], array_keys($r['mails']));
+    $check(
+        'Author Publish: published, so Alice gets the article\'s page on the site',
+        [true, false],
+        [
+            str_contains($r['mails']['alice@example.invalid'] ?? '', 'Open it on the site'),
+            str_contains($r['mails']['alice@example.invalid'] ?? '', 'a_id='),
+        ]
     );
 
     echo "Nobody chosen gets it (discussion 47078): the Super Users do:\n";

@@ -28,6 +28,15 @@ Workflow - Notification plugin.
 - An existing transition without a stored "Send Notification" shows No in the form, as
   it behaves, instead of the form's default Yes.
 - Titles, names and the additional text are escaped in the private message.
+- Send As "Private message, else email": an email to who can't read private messages,
+  such as Authors without administrator access.
+- The link in the email depends on the receiver: in the administrator for who may log in
+  there, else on the site (an article's page when it is published, or the page to edit
+  it for its author). Mail template blocks `{ADMIN}...{/ADMIN}` and `{SITE}...{/SITE}`,
+  tag `{ITEM_SITE_URL}`.
+- Saving a transition with Send Notification on and no receivers switches it off, with a
+  warning; sending only private messages to a group with members who can't read them
+  gives a warning.
 - Fixed: an undefined item when the item could not be loaded; the Users field's
   description.
 - Included / Excluded Workflows: the plugin works only in the workflows you choose; a

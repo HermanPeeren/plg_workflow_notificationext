@@ -27,6 +27,8 @@ final class Recipient
 	 * @param   bool    $mayReceiveMessages  May log in to the administrator and use private messages
 	 * @param   bool    $inboxLocked         Has locked their private message inbox
 	 * @param   string  $language            The language tag of the notification for this user
+	 * @param   bool    $backendAccess       May log in to the administrator: gets the link to the
+	 *                                       item there; otherwise a link on the site, if any
 	 */
 	public function __construct(
 		public readonly int $id,
@@ -35,7 +37,8 @@ final class Recipient
 		public readonly bool $blocked,
 		public readonly bool $mayReceiveMessages,
 		public readonly bool $inboxLocked,
-		public readonly string $language
+		public readonly string $language,
+		public readonly bool $backendAccess = false
 	) {
 	}
 

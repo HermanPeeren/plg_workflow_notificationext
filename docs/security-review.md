@@ -39,6 +39,7 @@ superglobals. The plugin only reacts to Joomla's events.
 | Included / excluded workflows | Normalised to positive integers; a workflow in both lists refused | `WorkflowFilter`, `WorkflowlistsRule` |
 | Receivers | Only existing users; blocked users never; group members only when not blocked; an email address only when `MailHelper::isEmailAddress()` accepts it | `DatabaseUserDirectory`, `Recipient` |
 | Super Users fallback | Only when nobody chosen gets the notification; Super Users from `core.admin` on the root asset, unblocked, with "Receive System Emails" on (as core's update notification); the one who runs the transition left out unless "Send to Current User" | `Notifier::plan()`, `DatabaseUserDirectory::superUsers()` |
+| Saving a transition | Send Notification without receivers is stored as off; only warnings otherwise, with escaped group titles | `Notificationext::onContentBeforeSave()` |
 | Receiver language | Only an installed administrator language; else the default | `ReceiverLanguage` |
 | Item context | Must look like `com_x.y` before it becomes part of a URL | `ItemLink` |
 
@@ -75,9 +76,16 @@ The item title and user names are written by others and shown to the receiver.
   escapes the subject itself, so a full escape would show `&amp;` there). Tested in
   `MessageBuilderTest`, and on the site by `tools/check-site.php` and the Cypress spec.
 - **Mail.** All text tags are "unsafe tags" of the mail template, which escapes them in
-  the HTML body (`MailTemplateTest::testEveryTextTagIsEscapedInHtml`). The two URL tags
-  are not escaped, so they stay links; they are built by the plugin from `Uri::root()`,
-  the component name and an integer id.
+  the HTML body (`MailTemplateTest::testEveryTextTagIsEscapedInHtml`). The URL tags
+  (`{ITEM_ADMIN_URL}`, `{ITEM_SITE_URL}`, `{SITEURL}`) are not escaped, so they stay
+  links; they are built by the plugin: the administrator link from `Uri::root()`, the
+  component name and an integer id; the site links from integer ids and a language tag
+  that must look like `xx-XX` (`ItemLink`), routed by `Route::link('site', ...)`. The
+  blocks `{ADMIN}` and `{SITE}` are lists, filled by the plugin with those URLs only.
+- **Which link.** The administrator link only goes to a receiver who may log in there;
+  others get the site link of a published article, or, before publishing, the edit link
+  only if they are its author. A link gives no access by itself: the site's own access
+  checks apply (`MessageBuilderTest`, `check-site.php`).
 - **Messages in the administrator** are language strings with integer counts and, for a
   failure, the escaped reason (`SecurityTest::testMessagesAreLanguageStrings`).
 

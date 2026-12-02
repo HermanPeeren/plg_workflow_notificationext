@@ -112,6 +112,7 @@ final class TransitionOptionsTest extends TestCase
         yield 'message' => ['message', Delivery::Message];
         yield 'email' => ['email', Delivery::Email];
         yield 'both' => ['both', Delivery::Both];
+        yield 'message, else email' => ['message_or_email', Delivery::MessageOrEmail];
         yield 'upper case' => ['EMAIL', Delivery::Email];
         yield 'missing: an email' => [null, Delivery::Email];
         yield 'unknown' => ['pigeon', Delivery::Email];
@@ -132,6 +133,34 @@ final class TransitionOptionsTest extends TestCase
         self::assertTrue(Delivery::Email->sendsEmail());
         self::assertTrue(Delivery::Both->sendsMessage());
         self::assertTrue(Delivery::Both->sendsEmail());
+        self::assertTrue(Delivery::MessageOrEmail->sendsMessage());
+        self::assertTrue(Delivery::MessageOrEmail->sendsEmail());
+        self::assertTrue(Delivery::MessageOrEmail->emailsOnlyWithoutMessage());
+        self::assertFalse(Delivery::Both->emailsOnlyWithoutMessage());
+    }
+
+    /**
+     * @return  iterable<string, array{array<string, mixed>, bool}>
+     */
+    public static function receivers(): iterable
+    {
+        yield 'nobody' => [[], false];
+        yield 'only the Super Users fallback' => [['notification_fallback_super_users' => '1'], false];
+        yield 'a group' => [['notification_groups' => ['4']], true];
+        yield 'a user' => [['notification_receivers' => ['42']], true];
+        yield 'the author' => [['notification_send_author' => '1'], true];
+        yield 'the last modifier' => [['notification_send_modified' => '1'], true];
+        yield 'the current user' => [['notification_send_current_user' => '1'], true];
+        yield 'an invalid group' => [['notification_groups' => ['0', 'x']], false];
+    }
+
+    /**
+     * @param  array<string, mixed>  $options
+     */
+    #[DataProvider('receivers')]
+    public function testHasReceivers(array $options, bool $expected): void
+    {
+        self::assertSame($expected, TransitionOptions::fromArray($options + ['notification_send_mail' => '1'])->hasReceivers());
     }
 
     public function testTheSuperUsersFallbackIsOnUnlessSwitchedOff(): void

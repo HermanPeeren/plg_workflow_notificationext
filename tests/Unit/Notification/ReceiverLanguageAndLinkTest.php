@@ -68,5 +68,44 @@ final class ReceiverLanguageAndLinkTest extends TestCase
     public function testNoLinkForAnythingElse(string $context, int $id): void
     {
         self::assertSame('', ItemLink::admin('http://localhost/', $context, $id));
+        self::assertSame('', ItemLink::siteView($context, $id, 2, '*'));
+        self::assertSame('', ItemLink::siteEdit($context, $id));
+    }
+
+    public function testTheSiteLinksOfAnArticle(): void
+    {
+        self::assertSame('index.php?option=com_content&view=article&id=7&catid=2', ItemLink::siteView('com_content.article', 7, 2, '*'));
+        self::assertSame(
+            'index.php?option=com_content&view=article&id=7&catid=2&lang=nl-NL',
+            ItemLink::siteView('com_content.article', 7, 2, 'nl-NL')
+        );
+        self::assertSame('index.php?option=com_content&view=article&id=7&catid=2', ItemLink::siteView('com_content.article', 7, 2, 'x&y=1'));
+        self::assertSame('index.php?option=com_content&task=article.edit&a_id=7', ItemLink::siteEdit('com_content.article', 7));
+    }
+
+    public function testOnlyArticlesHaveSiteLinks(): void
+    {
+        self::assertSame('', ItemLink::siteView('com_contact.contact', 3, 2, '*'));
+        self::assertSame('', ItemLink::siteEdit('com_contact.contact', 3));
+    }
+
+    /**
+     * @return  iterable<string, array{mixed, int, bool}>
+     */
+    public static function publishedAfter(): iterable
+    {
+        yield 'the transition publishes' => ['1', 0, true];
+        yield 'the transition unpublishes' => ['0', 1, false];
+        yield 'the transition trashes' => ['-2', 1, false];
+        yield 'an integer' => [1, 0, true];
+        yield 'no publishing option: published now' => [null, 1, true];
+        yield 'no publishing option: unpublished now' => [null, 0, false];
+        yield 'an empty option: as it is' => ['', 1, true];
+    }
+
+    #[DataProvider('publishedAfter')]
+    public function testPublishedAfter(mixed $option, int $state, bool $expected): void
+    {
+        self::assertSame($expected, ItemLink::publishedAfter($option, $state));
     }
 }

@@ -84,6 +84,44 @@ describe('Workflow - Notification Extended', () => {
       cy.get('#jform_options_notification_receivers').should('exist');
       cy.submitTask('transition.cancel');
     });
+
+    const editTransition = (title) => cy.visit(
+      `/administrator/index.php?option=com_workflow&task=transition.edit&id=${site.transitions[title]}`
+        + `&workflow_id=${site.workflows.notify}&extension=com_content.article`,
+    );
+
+    it('switches Send Notification off when nobody is chosen to receive it', () => {
+      // Own Quiet Submit: only the author and the last modifier; switch those off too.
+      editTransition('Own Quiet Submit [test]');
+      cy.get('#jform_options_notification_send_mail1').should('be.checked');
+      cy.get('#jform_options_notification_send_author0').check({ force: true });
+      cy.get('#jform_options_notification_send_modified0').check({ force: true });
+      cy.submitTask('transition.apply');
+
+      cy.get('#system-message-container').should('contain.text', 'Send Notification has been switched off: no receivers were chosen');
+      cy.get('#jform_options_notification_send_mail0').should('be.checked');
+      cy.submitTask('transition.cancel');
+    });
+
+    it('warns when user groups without private messages only get private messages', () => {
+      // Core Submit: the Reviewers; add Author (3, no administrator) and send private messages only.
+      editTransition('Core Submit [test]');
+      cy.chooseOption('#jform_options_notification_delivery', 'message');
+      cy.chooseOption('#jform_options_notification_groups', [site.reviewers, 3]);
+      cy.submitTask('transition.apply');
+
+      cy.get('#system-message-container').should('contain.text', "Some members of these user groups can't receive private messages");
+      cy.get('#system-message-container').should('contain.text', 'Author');
+      cy.get('#system-message-container').should('not.contain.text', 'Reviewers [test]');
+      cy.get('#jform_options_notification_send_mail1').should('be.checked');
+
+      // With "Private message, else email" there is nothing to warn about.
+      cy.chooseOption('#jform_options_notification_delivery', 'message_or_email');
+      cy.submitTask('transition.apply');
+      cy.get('#system-message-container').should('contain.text', 'Item saved');
+      cy.get('#system-message-container').should('not.contain.text', "can't receive private messages");
+      cy.submitTask('transition.cancel');
+    });
   });
 
   describe('a transition in a workflow the plugin works in', () => {

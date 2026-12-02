@@ -21,7 +21,8 @@ namespace Yepr\Plugin\Workflow\Notificationext\Notification;
  *   it. com_messages shows both subject and body unescaped, so every value is escaped
  *   here: titles and names can contain "<".
  * - The values of the mail template's tags. Those are left as they are: the mail
- *   template escapes them in an HTML mail (TransitionMail::UNSAFE_TAGS).
+ *   template escapes them in an HTML mail (TransitionMail::UNSAFE_TAGS). The link to the
+ *   item depends on the receiver: in the administrator, or on the site.
  *
  * The extra text of the transition may be a language key; it is translated too.
  */
@@ -77,10 +78,19 @@ final class MessageBuilder
 	/**
 	 * The values of the mail template's tags (TransitionMail::TAGS), not escaped.
 	 *
-	 * @return  array<string, string>
+	 * The link depends on the receiver. Who may log in to the administrator gets the link
+	 * there, in the block {ADMIN}...{/ADMIN}. Anybody else gets the link on the site, in
+	 * the block {SITE}...{/SITE}: the item's page when it is published, or else, for its
+	 * author, the page to edit it there. A block without a link is left out: com_mails
+	 * repeats a block for each entry of a list, so an empty list removes it.
+	 *
+	 * @return  array<string, string|list<array<string, string>>>
 	 */
 	public function templateData(Translator $translator, Recipient $receiver): array
 	{
+		$adminUrl = $receiver->backendAccess ? $this->notice->itemAdminUrl : '';
+		$siteUrl  = $receiver->backendAccess ? '' : $this->siteUrl($receiver);
+
 		return [
 			'title'          => $this->title($translator),
 			'transition'     => $translator->translate($this->notice->transitionTitle),
@@ -88,10 +98,25 @@ final class MessageBuilder
 			'actor'          => $this->actor($translator),
 			'receiver'       => $receiver->name,
 			'text'           => $this->text !== '' ? $translator->translate($this->text) : '',
-			'item_admin_url' => $this->notice->itemAdminUrl,
+			'admin'          => $adminUrl !== '' ? [['item_admin_url' => $adminUrl]] : [],
+			'site'           => $siteUrl !== '' ? [['item_site_url' => $siteUrl]] : [],
+			'item_admin_url' => $adminUrl,
+			'item_site_url'  => $siteUrl,
 			'sitename'       => $this->notice->siteName,
 			'siteurl'        => $this->notice->siteUrl,
 		];
+	}
+
+	/**
+	 * The link on the site for a receiver without access to the administrator.
+	 */
+	private function siteUrl(Recipient $receiver): string
+	{
+		if ($this->notice->itemSiteUrl !== '') {
+			return $this->notice->itemSiteUrl;
+		}
+
+		return $receiver->id === $this->notice->authorId ? $this->notice->itemSiteEditUrl : '';
 	}
 
 	private function title(Translator $translator): string

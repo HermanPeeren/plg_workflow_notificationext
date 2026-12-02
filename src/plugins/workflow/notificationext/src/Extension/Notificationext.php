@@ -11,18 +11,23 @@
 namespace Yepr\Plugin\Workflow\Notificationext\Extension;
 
 use Joomla\CMS\Application\CMSApplicationInterface;
+use Joomla\CMS\Event\Model\BeforeSaveEvent;
 use Joomla\CMS\Event\Model\PrepareFormEvent;
 use Joomla\CMS\Event\Workflow\WorkflowTransitionEvent;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\MVC\Factory\MVCFactoryServiceInterface;
 use Joomla\CMS\Plugin\CMSPlugin;
+use Joomla\CMS\Router\Route;
 use Joomla\CMS\Table\Table;
 use Joomla\CMS\Uri\Uri;
+use Joomla\CMS\User\UserFactoryAwareInterface;
+use Joomla\CMS\User\UserFactoryAwareTrait;
 use Joomla\CMS\Workflow\WorkflowServiceInterface;
 use Joomla\Database\DatabaseAwareTrait;
 use Joomla\Database\ParameterType;
 use Joomla\Event\SubscriberInterface;
 use Joomla\Registry\Registry;
+use Yepr\Plugin\Workflow\Notificationext\Notification\Delivery;
 use Yepr\Plugin\Workflow\Notificationext\Notification\ItemLink;
 use Yepr\Plugin\Workflow\Notificationext\Notification\Notice;
 use Yepr\Plugin\Workflow\Notificationext\Notification\Notifier;
@@ -45,15 +50,20 @@ use Yepr\Plugin\Workflow\Notificationext\Workflow\WorkflowFilterTrait;
  *   or both;
  * - with an optional extra text.
  *
+ * A transition saved with Send Notification on but nobody to send it to gets it
+ * switched off, with a warning; so does one that sends only private messages to user
+ * groups without access to them (only the warning).
+ *
  * Each notification is in the receiver's language. Only in the workflows this plugin
  * works in (see the "included / excluded workflows" parameters).
  *
  * The decisions (who, how, which text) are in the Notification namespace, plain PHP;
  * this class gathers what Joomla knows about the transition and reports the result.
  */
-final class Notificationext extends CMSPlugin implements SubscriberInterface
+final class Notificationext extends CMSPlugin implements SubscriberInterface, UserFactoryAwareInterface
 {
 	use DatabaseAwareTrait;
+	use UserFactoryAwareTrait;
 	use WorkflowFilterTrait;
 
 	/**
@@ -78,6 +88,7 @@ final class Notificationext extends CMSPlugin implements SubscriberInterface
 	public static function getSubscribedEvents(): array
 	{
 		return [
+			'onContentBeforeSave'       => 'onContentBeforeSave',
 			'onContentPrepareForm'      => 'onContentPrepareForm',
 			'onWorkflowAfterTransition' => 'onWorkflowAfterTransition',
 		];
@@ -109,6 +120,67 @@ final class Notificationext extends CMSPlugin implements SubscriberInterface
 	}
 
 	/**
+	 * Saving a transition: Send Notification without any receiver chosen is switched off,
+	 * with a warning. Only private messages to user groups whose members can't read them:
+	 * a warning.
+	 *
+	 * Only for a transition of a workflow this plugin works in: elsewhere the options are
+	 * not this plugin's.
+	 */
+	public function onContentBeforeSave(BeforeSaveEvent $event): void
+	{
+		if ($event->getContext() !== 'com_workflow.transition') {
+			return;
+		}
+
+		$table = $event->getItem();
+
+		if (!$table instanceof Table || !$this->isWorkflowIncluded((int) ($table->workflow_id ?? 0))) {
+			return;
+		}
+
+		$extension = $this->workflowExtension((int) $table->workflow_id);
+
+		if ($extension === '' || !$this->isSupported($extension)) {
+			return;
+		}
+
+		$stored  = $this->optionsOf($table);
+		$options = TransitionOptions::fromArray($stored);
+
+		if (!$options->enabled) {
+			return;
+		}
+
+		$app = $this->app();
+
+		if (!$options->hasReceivers()) {
+			$stored['notification_send_mail'] = '0';
+			$table->options                   = (string) json_encode($stored);
+
+			$app->enqueueMessage(Text::_('PLG_WORKFLOW_NOTIFICATIONEXT_NO_RECEIVERS_CHOSEN'), 'warning');
+
+			return;
+		}
+
+		if ($options->delivery !== Delivery::Message || $options->groups === []) {
+			return;
+		}
+
+		$groups = $this->groupsWithoutMessages($options->groups);
+
+		if ($groups !== []) {
+			$app->enqueueMessage(
+				Text::sprintf(
+					'PLG_WORKFLOW_NOTIFICATIONEXT_DELIVERY_NO_MESSAGES',
+					htmlspecialchars(implode(', ', $groups), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+				),
+				'warning'
+			);
+		}
+	}
+
+	/**
 	 * Notify the users of the transition, per item.
 	 */
 	public function onWorkflowAfterTransition(WorkflowTransitionEvent $event): void
@@ -120,11 +192,15 @@ final class Notificationext extends CMSPlugin implements SubscriberInterface
 			return;
 		}
 
-		$options = TransitionOptions::fromArray($this->optionsOf($transition));
+		$stored  = $this->optionsOf($transition);
+		$options = TransitionOptions::fromArray($stored);
 
 		if (!$options->enabled) {
 			return;
 		}
+
+		// Workflow - Publishing's option in the same transition: the state the items get
+		$publishing = $stored['publishing'] ?? null;
 
 		$pks = array_values(array_unique(array_filter(
 			array_map('intval', (array) $event->getArgument('pks')),
@@ -142,8 +218,9 @@ final class Notificationext extends CMSPlugin implements SubscriberInterface
 		$result = new Result();
 
 		foreach ($pks as $pk) {
-			$item   = $this->loadItem($context, $pk);
-			$notice = new Notice(
+			$item      = $this->loadItem($context, $pk);
+			$published = ItemLink::publishedAfter($publishing, $item['state']);
+			$notice    = new Notice(
 				$pk,
 				$item['title'],
 				$item['author'],
@@ -154,7 +231,9 @@ final class Notificationext extends CMSPlugin implements SubscriberInterface
 				$actor !== null ? (string) $actor->name : '',
 				(string) $app->get('sitename', ''),
 				$root,
-				ItemLink::admin($root, $context, $pk)
+				ItemLink::admin($root, $context, $pk),
+				$published ? $this->siteLink(ItemLink::siteView($context, $pk, $item['catid'], $item['language'])) : '',
+				$this->siteLink(ItemLink::siteEdit($context, $pk))
 			);
 
 			$result = $result->merge($this->notifier()->notify($options, $notice));
@@ -240,6 +319,91 @@ final class Notificationext extends CMSPlugin implements SubscriberInterface
 	}
 
 	/**
+	 * A link on the site, routed (SEF when the site uses it) and absolute. '' when it can't
+	 * be routed: the receiver then gets no link to the item.
+	 */
+	private function siteLink(string $url): string
+	{
+		if ($url === '') {
+			return '';
+		}
+
+		try {
+			return Route::link('site', $url, false, Route::TLS_IGNORE, true);
+		} catch (\Throwable) {
+			return '';
+		}
+	}
+
+	/**
+	 * The titles of the user groups with active (direct) members who can't read private
+	 * messages: com_messages needs administrator login and its own Manage permission. A
+	 * member may have those through another group, so each member is checked.
+	 *
+	 * @param   list<int>  $groups  Group IDs
+	 *
+	 * @return  list<string>
+	 */
+	private function groupsWithoutMessages(array $groups): array
+	{
+		$db    = $this->getDatabase();
+		$query = $db->createQuery()
+			->select($db->quoteName(['m.group_id', 'm.user_id']))
+			->from($db->quoteName('#__user_usergroup_map', 'm'))
+			->join('INNER', $db->quoteName('#__users', 'u'), $db->quoteName('u.id') . ' = ' . $db->quoteName('m.user_id'))
+			->whereIn($db->quoteName('m.group_id'), $groups)
+			->where($db->quoteName('u.block') . ' = 0');
+
+		$without = [];
+		$checked = [];
+
+		foreach ($db->setQuery($query)->loadObjectList() as $row) {
+			$group = (int) $row->group_id;
+			$id    = (int) $row->user_id;
+
+			if (isset($without[$group])) {
+				continue;
+			}
+
+			if (!isset($checked[$id])) {
+				$user         = $this->getUserFactory()->loadUserById($id);
+				$checked[$id] = (bool) $user->authorise('core.login.admin') && (bool) $user->authorise('core.manage', 'com_messages');
+			}
+
+			if (!$checked[$id]) {
+				$without[$group] = $group;
+			}
+		}
+
+		if ($without === []) {
+			return [];
+		}
+
+		$query = $db->createQuery()
+			->select($db->quoteName('title'))
+			->from($db->quoteName('#__usergroups'))
+			->whereIn($db->quoteName('id'), array_values($without))
+			->order($db->quoteName('title'));
+
+		return array_values(array_map('strval', $db->setQuery($query)->loadColumn()));
+	}
+
+	/**
+	 * The extension of a workflow, e.g. com_content.article; '' when unknown.
+	 */
+	private function workflowExtension(int $workflowId): string
+	{
+		$db    = $this->getDatabase();
+		$query = $db->createQuery()
+			->select($db->quoteName('extension'))
+			->from($db->quoteName('#__workflows'))
+			->where($db->quoteName('id') . ' = :id')
+			->bind(':id', $workflowId, ParameterType::INTEGER);
+
+		return (string) $db->setQuery($query)->loadResult();
+	}
+
+	/**
 	 * The transition's options as an array, however they come.
 	 *
 	 * @return  array<mixed>
@@ -284,16 +448,17 @@ final class Notificationext extends CMSPlugin implements SubscriberInterface
 	}
 
 	/**
-	 * The title, author and last modifier of an item, from its table.
+	 * The title, author, last modifier, state, category and language of an item, from its
+	 * table.
 	 *
 	 * Unknown values are '' and 0: the notification then says "unknown title", and the
 	 * author and modifier options have nobody to notify.
 	 *
-	 * @return  array{title: string, author: int, modifier: int}
+	 * @return  array{title: string, author: int, modifier: int, state: int, catid: int, language: string}
 	 */
 	private function loadItem(string $context, int $pk): array
 	{
-		$item  = ['title' => '', 'author' => 0, 'modifier' => 0];
+		$item  = ['title' => '', 'author' => 0, 'modifier' => 0, 'state' => 0, 'catid' => 0, 'language' => ''];
 		$table = $this->createTable($context);
 
 		try {
@@ -313,12 +478,18 @@ final class Notificationext extends CMSPlugin implements SubscriberInterface
 			}
 		}
 
-		foreach (['author' => 'created_by', 'modifier' => 'modified_by'] as $key => $field) {
+		foreach (['author' => 'created_by', 'modifier' => 'modified_by', 'state' => 'published', 'catid' => 'catid'] as $key => $field) {
 			$column = $table->getColumnAlias($field);
 
 			if ($table->hasField($column)) {
 				$item[$key] = (int) $table->{$column};
 			}
+		}
+
+		$column = $table->getColumnAlias('language');
+
+		if ($table->hasField($column)) {
+			$item['language'] = (string) $table->{$column};
 		}
 
 		return $item;

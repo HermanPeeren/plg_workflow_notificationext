@@ -21,7 +21,7 @@ interface EmailChannel
 {
 	/**
 	 * @param   Recipient              $to          The receiver; the mail is in their language
-	 * @param   array<string, string>  $data        The template's tags and their values
+	 * @param   array<string, mixed>   $data        The template's tags and their values; a block is a list
 	 * @param   list<string>           $unsafeTags  The tags that are escaped in an HTML mail
 	 *
 	 * @throws  \Exception  When the mail could not be sent

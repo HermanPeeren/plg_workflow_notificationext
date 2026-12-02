@@ -34,6 +34,10 @@ final class Notice
 	 * @param   string  $siteName         The site's name
 	 * @param   string  $siteUrl          The site's root URL
 	 * @param   string  $itemAdminUrl     The URL to edit the item in the administrator, '' when none
+	 * @param   string  $itemSiteUrl      The URL of the item on the site, when it is published
+	 *                                    after the transition; '' otherwise or when unknown
+	 * @param   string  $itemSiteEditUrl  The URL to edit the item on the site (for its author),
+	 *                                    '' when the component has none
 	 */
 	public function __construct(
 		public readonly int $itemId,
@@ -46,7 +50,9 @@ final class Notice
 		public readonly string $actorName,
 		public readonly string $siteName,
 		public readonly string $siteUrl,
-		public readonly string $itemAdminUrl
+		public readonly string $itemAdminUrl,
+		public readonly string $itemSiteUrl = '',
+		public readonly string $itemSiteEditUrl = ''
 	) {
 	}
 }

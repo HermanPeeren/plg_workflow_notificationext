@@ -30,9 +30,10 @@ final class MailTemplateTest extends TestCase
             self::assertStringContainsString("const {$constant} = '{$value}';", $script);
         }
 
-        $tags = "['" . implode("', '", TransitionMail::TAGS) . "']";
+        $list = preg_match('/const TEMPLATE_TAGS = \[(.*?)\];/s', $script, $match) === 1 ? $match[1] : '';
+        preg_match_all("/'([a-z_]+)'/", $list, $tags);
 
-        self::assertStringContainsString('const TEMPLATE_TAGS = ' . $tags . ';', $script);
+        self::assertSame(TransitionMail::TAGS, $tags[1]);
     }
 
     /**
@@ -62,7 +63,7 @@ final class MailTemplateTest extends TestCase
         foreach ([TransitionMail::SUBJECT, TransitionMail::BODY, TransitionMail::HTMLBODY] as $key) {
             self::assertArrayHasKey($key, $ini);
 
-            preg_match_all('/\{([A-Z_]+)\}/', $ini[$key], $used);
+            preg_match_all('/\{\/?([A-Z_]+)\}/', $ini[$key], $used);
 
             foreach ($used[1] as $tag) {
                 self::assertContains(strtolower($tag), TransitionMail::TAGS, $tag . ' in ' . $key);
@@ -73,7 +74,24 @@ final class MailTemplateTest extends TestCase
     public function testEveryTextTagIsEscapedInHtml(): void
     {
         self::assertSame([], array_values(array_diff(TransitionMail::UNSAFE_TAGS, TransitionMail::TAGS)));
-        self::assertSame(['item_admin_url', 'siteurl'], array_values(array_diff(TransitionMail::TAGS, TransitionMail::UNSAFE_TAGS)));
+        self::assertSame(
+            ['admin', 'site', 'item_admin_url', 'item_site_url', 'siteurl'],
+            array_values(array_diff(TransitionMail::TAGS, TransitionMail::UNSAFE_TAGS))
+        );
+    }
+
+    /**
+     * The link in the administrator only in the block {ADMIN}, the one on the site only in
+     * {SITE}: each receiver gets one of the two (MessageBuilder::templateData()).
+     */
+    public function testTheLinksAreInTheirBlocks(): void
+    {
+        $ini = $this->ini();
+
+        foreach ([TransitionMail::BODY, TransitionMail::HTMLBODY] as $key) {
+            self::assertMatchesRegularExpression('/\{ADMIN\}[^{]*\{ITEM_ADMIN_URL\}[^{]*\{\/ADMIN\}/', $ini[$key], $key);
+            self::assertMatchesRegularExpression('/\{SITE\}[^{]*\{ITEM_SITE_URL\}[^{]*\{\/SITE\}/', $ini[$key], $key);
+        }
     }
 
     public function testThePrivateMessageStringsAreThere(): void

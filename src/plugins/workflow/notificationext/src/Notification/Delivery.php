@@ -29,6 +29,12 @@ enum Delivery: string
 	case Both = 'both';
 
 	/**
+	 * A private message to who can read one; an email to the others, such as users
+	 * without access to the administrator (Authors, Registered).
+	 */
+	case MessageOrEmail = 'message_or_email';
+
+	/**
 	 * The option's value; anything unknown (or a transition saved before the option
 	 * existed, such as one made with core's Notification plugin) is an email.
 	 */
@@ -45,5 +51,13 @@ enum Delivery: string
 	public function sendsEmail(): bool
 	{
 		return $this !== self::Message;
+	}
+
+	/**
+	 * An email only to those who can't get a private message.
+	 */
+	public function emailsOnlyWithoutMessage(): bool
+	{
+		return $this === self::MessageOrEmail;
 	}
 }

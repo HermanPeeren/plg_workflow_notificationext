@@ -23,7 +23,9 @@ final class Notices
         int $author = self::AUTHOR,
         int $modifier = self::MODIFIER,
         string $title = 'An article',
-        string $actorName = 'Ann Actor'
+        string $actorName = 'Ann Actor',
+        string $siteUrl = '',
+        string $siteEditUrl = ''
     ): Notice {
         return new Notice(
             7,
@@ -36,7 +38,9 @@ final class Notices
             $actorName,
             'Test site',
             'http://localhost/site/',
-            'http://localhost/site/administrator/index.php?option=com_content&task=article.edit&id=7'
+            'http://localhost/site/administrator/index.php?option=com_content&task=article.edit&id=7',
+            $siteUrl,
+            $siteEditUrl
         );
     }
 

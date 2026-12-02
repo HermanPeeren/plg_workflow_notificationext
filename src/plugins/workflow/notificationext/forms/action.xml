@@ -31,6 +31,7 @@
 				<option value="email">PLG_WORKFLOW_NOTIFICATIONEXT_DELIVERY_EMAIL</option>
 				<option value="message">PLG_WORKFLOW_NOTIFICATIONEXT_DELIVERY_MESSAGE</option>
 				<option value="both">PLG_WORKFLOW_NOTIFICATIONEXT_DELIVERY_BOTH</option>
+				<option value="message_or_email">PLG_WORKFLOW_NOTIFICATIONEXT_DELIVERY_MESSAGE_OR_EMAIL</option>
 			</field>
 			<field
 				name="notification_text"

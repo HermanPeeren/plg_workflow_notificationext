@@ -73,7 +73,8 @@ final class FakeUserDirectory implements UserDirectory
     }
 
     /**
-     * A user who can receive everything, unless told otherwise.
+     * A user who can receive everything, unless told otherwise. Without access to the
+     * administrator by default only when they may not read private messages.
      */
     public static function user(
         int $id,
@@ -81,7 +82,8 @@ final class FakeUserDirectory implements UserDirectory
         string $email = 'auto',
         bool $blocked = false,
         bool $mayReceiveMessages = true,
-        bool $inboxLocked = false
+        bool $inboxLocked = false,
+        ?bool $backendAccess = null
     ): Recipient {
         return new Recipient(
             $id,
@@ -90,7 +92,9 @@ final class FakeUserDirectory implements UserDirectory
             $blocked,
             $mayReceiveMessages,
             $inboxLocked,
-            $language
+            $language,
+            // Who may read private messages may log in to the administrator.
+            $backendAccess ?? $mayReceiveMessages
         );
     }
 }
