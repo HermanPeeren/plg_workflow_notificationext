@@ -18,6 +18,8 @@ final class Notices
     public const AUTHOR   = 10;
     public const MODIFIER = 11;
 
+    public const ADMIN_URL = 'http://localhost/site/administrator/index.php?option=com_content&view=articles&filter%5Bsearch%5D=id%3A7';
+
     public static function notice(
         int $actor = self::ACTOR,
         int $author = self::AUTHOR,
@@ -25,7 +27,8 @@ final class Notices
         string $title = 'An article',
         string $actorName = 'Ann Actor',
         string $siteUrl = '',
-        string $siteEditUrl = ''
+        string $siteEditUrl = '',
+        int $accessLevel = 1
     ): Notice {
         return new Notice(
             7,
@@ -38,9 +41,11 @@ final class Notices
             $actorName,
             'Test site',
             'http://localhost/site/',
-            'http://localhost/site/administrator/index.php?option=com_content&task=article.edit&id=7',
+            self::ADMIN_URL,
             $siteUrl,
-            $siteEditUrl
+            $siteEditUrl,
+            'com_content.article.7',
+            $accessLevel
         );
     }
 

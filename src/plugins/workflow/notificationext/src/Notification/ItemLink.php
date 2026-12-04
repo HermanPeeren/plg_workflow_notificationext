@@ -20,9 +20,14 @@ namespace Yepr\Plugin\Workflow\Notificationext\Notification;
 final class ItemLink
 {
 	/**
-	 * com_content.article, 7 → <root>/administrator/index.php?option=com_content&task=article.edit&id=7
+	 * The item in the administrator.
 	 *
-	 * The edit task, as the item lists link to it: the edit view cannot be opened directly.
+	 * - com_content.article, 7 → the list of articles, filtered on the ID, as core's
+	 *   "New Article Submitted" email links to it:
+	 *   <root>/administrator/index.php?option=com_content&view=articles&filter%5Bsearch%5D=id%3A7.
+	 *   Opening it checks nothing out, and it works without edit permission.
+	 * - Other components (their list view is not known): the edit task, as their lists link
+	 *   to it: <root>/administrator/index.php?option=com_xxx&task=yyy.edit&id=7.
 	 *
 	 * @param   string  $siteRoot  The site's root URL
 	 * @param   string  $context   The workflow context: <component>.<item type>
@@ -36,7 +41,13 @@ final class ItemLink
 			return '';
 		}
 
-		return rtrim($siteRoot, '/') . '/administrator/index.php?option=' . $parts[1] . '&task=' . $parts[2] . '.edit&id=' . $id;
+		$base = rtrim($siteRoot, '/') . '/administrator/index.php?option=' . $parts[1];
+
+		if ($context === 'com_content.article') {
+			return $base . '&view=articles&filter%5Bsearch%5D=id%3A' . $id;
+		}
+
+		return $base . '&task=' . $parts[2] . '.edit&id=' . $id;
 	}
 
 	/**
@@ -69,8 +80,8 @@ final class ItemLink
 
 	/**
 	 * The page to edit an article on the site, not routed yet:
-	 * index.php?option=com_content&task=article.edit&a_id=7. Its author may use it
-	 * ("Edit Own"), also before it is published.
+	 * index.php?option=com_content&task=article.edit&a_id=7. For who may edit the article
+	 * (Edit, or Edit Own as its author), also before it is published.
 	 *
 	 * @return  string  '' for anything else than an article
 	 */

@@ -43,7 +43,7 @@ final class ReceiverLanguageAndLinkTest extends TestCase
     public function testTheAdminLinkOfAnArticle(): void
     {
         self::assertSame(
-            'http://localhost/site/administrator/index.php?option=com_content&task=article.edit&id=7',
+            'http://localhost/site/administrator/index.php?option=com_content&view=articles&filter%5Bsearch%5D=id%3A7',
             ItemLink::admin('http://localhost/site/', 'com_content.article', 7)
         );
         self::assertSame(

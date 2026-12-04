@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.1 (2026-12-04)
+
+The link to the item in the email follows the receiver's permissions, as in Joomla's
+"New Article Submitted" email (joomla-cms#46519):
+
+- The link in the administrator only for who may also manage the component, not only
+  log in there. For an article it is now the list of articles filtered on its ID, as in
+  core, instead of the edit form: opening it checks nothing out.
+- The link to a published article on the site only for who has its access level.
+- The link to edit an unpublished article on the site for who may edit it (Edit, or Edit
+  Own as its author), instead of for its author without a check.
+
 ## 1.0.0 (2026-12-02)
 
 First version as its own repository, based on Workflow Notification Extended in

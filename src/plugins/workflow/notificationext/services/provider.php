@@ -27,6 +27,7 @@ use Yepr\Plugin\Workflow\Notificationext\Service\DatabaseUserDirectory;
 use Yepr\Plugin\Workflow\Notificationext\Service\LanguageTranslatorFactory;
 use Yepr\Plugin\Workflow\Notificationext\Service\MailTemplateChannel;
 use Yepr\Plugin\Workflow\Notificationext\Service\PrivateMessageChannel;
+use Yepr\Plugin\Workflow\Notificationext\Service\UserItemAccess;
 
 /**
  * The composition root: the only place where the plugin's services are wired.
@@ -56,7 +57,8 @@ return new class () implements ServiceProviderInterface {
 						$container->get(MailerFactoryInterface::class),
 						$container->get(LanguageFactoryInterface::class),
 						$db
-					)
+					),
+					new UserItemAccess($container->get(UserFactoryInterface::class))
 				);
 			}
 		);

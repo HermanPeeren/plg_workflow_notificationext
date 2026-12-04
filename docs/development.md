@@ -24,13 +24,15 @@ src/
         ReceiverLanguage.php             the language of a receiver
         MessageBuilder.php               the private message, and the mail template's tag values
         TransitionMail.php               the mail template's id and tags
-        ItemLink.php                     the link to the item in the administrator
+        ItemLink.php                     the links to the item, in the administrator and on the site
+        ItemAccess.php                   what a receiver may do with the item: decides the link
         Notifier.php                     plans and sends; a failure is a Result, never an exception
         Notice.php, Result.php           what happened, what was sent
         UserDirectory.php, Translator(Factory).php, MessageChannel.php, EmailChannel.php
                                          the interfaces to Joomla
       Service/                         those interfaces implemented with Joomla:
         DatabaseUserDirectory.php        users, group members, inbox locks, access to com_messages
+        UserItemAccess.php               a receiver's permissions on the item (Joomla's User)
         LanguageTranslator(Factory).php  a Language per receiver, with the plugin's strings
         PrivateMessageChannel.php        com_messages' MessageModel
         MailTemplateChannel.php          new MailTemplate(...)

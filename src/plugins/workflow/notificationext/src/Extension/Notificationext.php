@@ -265,7 +265,9 @@ final class Notificationext extends CMSPlugin implements SubscriberInterface, Us
 				$root,
 				ItemLink::admin($root, $context, $pk),
 				$published ? $this->siteLink(ItemLink::siteView($context, $pk, $item['catid'], $item['language'])) : '',
-				$this->siteLink(ItemLink::siteEdit($context, $pk))
+				$this->siteLink(ItemLink::siteEdit($context, $pk)),
+				$context . '.' . $pk,
+				$item['access']
 			);
 
 			// The transition has happened: a failure here must not end the request.
@@ -510,13 +512,14 @@ final class Notificationext extends CMSPlugin implements SubscriberInterface, Us
 	}
 
 	/**
-	 * The title, author, last modifier, state, category and language of an item, from its
-	 * table.
+	 * The title, author, last modifier, state, category, access level and language of an
+	 * item, from its table.
 	 *
 	 * Unknown values are '' and 0: the notification then says "unknown title", and the
 	 * author and modifier options have nobody to notify.
 	 *
-	 * @return  array{title: string, author: int, modifier: int, state: int, catid: int, language: string, publish_up: ?string, publish_down: ?string}
+	 * @return  array{title: string, author: int, modifier: int, state: int, catid: int, access: int,
+	 *                language: string, publish_up: ?string, publish_down: ?string}
 	 */
 	private function loadItem(string $context, int $pk): array
 	{
@@ -526,6 +529,7 @@ final class Notificationext extends CMSPlugin implements SubscriberInterface, Us
 			'modifier'     => 0,
 			'state'        => 0,
 			'catid'        => 0,
+			'access'       => 0,
 			'language'     => '',
 			'publish_up'   => null,
 			'publish_down' => null,
@@ -549,7 +553,9 @@ final class Notificationext extends CMSPlugin implements SubscriberInterface, Us
 			}
 		}
 
-		foreach (['author' => 'created_by', 'modifier' => 'modified_by', 'state' => 'published', 'catid' => 'catid'] as $key => $field) {
+		$columns = ['author' => 'created_by', 'modifier' => 'modified_by', 'state' => 'published', 'catid' => 'catid', 'access' => 'access'];
+
+		foreach ($columns as $key => $field) {
 			$column = $table->getColumnAlias($field);
 
 			if ($table->hasField($column)) {

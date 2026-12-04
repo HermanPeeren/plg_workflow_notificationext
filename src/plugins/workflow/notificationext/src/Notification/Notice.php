@@ -33,11 +33,13 @@ final class Notice
 	 * @param   string  $actorName        That user's name
 	 * @param   string  $siteName         The site's name
 	 * @param   string  $siteUrl          The site's root URL
-	 * @param   string  $itemAdminUrl     The URL to edit the item in the administrator, '' when none
+	 * @param   string  $itemAdminUrl     The URL of the item in the administrator, '' when none
 	 * @param   string  $itemSiteUrl      The URL of the item on the site, when it is published
 	 *                                    after the transition; '' otherwise or when unknown
-	 * @param   string  $itemSiteEditUrl  The URL to edit the item on the site (for its author),
-	 *                                    '' when the component has none
+	 * @param   string  $itemSiteEditUrl  The URL to edit the item on the site, '' when the
+	 *                                    component has none
+	 * @param   string  $asset            The item's asset name (com_content.article.7), '' when unknown
+	 * @param   int     $accessLevel      The item's access level, 0 when unknown
 	 */
 	public function __construct(
 		public readonly int $itemId,
@@ -52,7 +54,9 @@ final class Notice
 		public readonly string $siteUrl,
 		public readonly string $itemAdminUrl,
 		public readonly string $itemSiteUrl = '',
-		public readonly string $itemSiteEditUrl = ''
+		public readonly string $itemSiteEditUrl = '',
+		public readonly string $asset = '',
+		public readonly int $accessLevel = 0
 	) {
 	}
 }

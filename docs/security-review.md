@@ -9,7 +9,7 @@ the end. The rules that can be checked automatically are tested on every run in
 `tests/Unit/SecurityTest.php` and `tests/Unit/MailTemplateTest.php` (part of
 `composer test`, so of CI).
 
-Last full review: 1.0.0, 2026-12-02
+Last full review: 1.0.1, 2026-12-04
 
 ## What is input here
 
@@ -88,10 +88,12 @@ The item title and user names are written by others and shown to the receiver.
   write (title, additional text, names) last, so a title such as `x {SITE}` can't open
   or remove a block (`MailTemplateTest::testTheBlocksComeBeforeTheTexts`, and on the site
   by `check-site.php`, which fails with the old order).
-- **Which link.** The administrator link only goes to a receiver who may log in there;
-  others get the site link of a published article, or, before publishing, the edit link
-  only if they are its author. A link gives no access by itself: the site's own access
-  checks apply (`MessageBuilderTest`, `check-site.php`).
+- **Which link.** As in core's "New Article Submitted" email (joomla-cms#46519), per
+  receiver (`ItemAccess`): the administrator link only to who may log in there and
+  manage the component; the site link of a published article only to who has its access
+  level; before publishing, the edit link only to who may edit it (core.edit, or
+  core.edit.own as its author); nobody else gets a link. A link gives no access by
+  itself: the site's own access checks apply (`MessageBuilderTest`, `check-site.php`).
 - **Messages in the administrator** are language strings with integer counts and, for a
   failure, the escaped reason for a Super User (`SecurityTest::testMessagesAreLanguageStrings`).
 
@@ -129,9 +131,9 @@ No `eval`, `exec`, `unserialize` etc. (checked by `SecurityTest`).
 - Changing the plugin, a transition or the mail template needs the rights to manage
   plugins, workflows or the global configuration.
 - A notification says that an item changed stage: its title, the transition, the stage,
-  who did it, and a link into the administrator. It goes only to the receivers the
-  transition names; the link itself gives no access, the administrator's own checks
-  apply.
+  who did it, and a link to the item for a receiver who may use it (see "Which link").
+  It goes only to the receivers the transition names; the link itself gives no access,
+  the page's own checks apply.
 - A private message only goes to a receiver who may read private messages and whose inbox
   is not locked; com_messages checks the first again.
 - A failure to send is reported to the one who runs the transition with a count. The

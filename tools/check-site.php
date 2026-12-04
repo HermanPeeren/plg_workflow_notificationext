@@ -281,6 +281,14 @@ if (!$included) {
         ]
     );
     $check(
+        'Publish: Ed\'s link is the list of articles, filtered on the ID (checks nothing out)',
+        [true, false],
+        [
+            str_contains($r['mails']['ed@example.invalid'] ?? '', 'view=articles&filter%5Bsearch%5D=id%3A' . $a),
+            str_contains($r['mails']['ed@example.invalid'] ?? '', 'task=article.edit'),
+        ]
+    );
+    $check(
         'Publish: Alice (Author, not published) gets the link to edit it on the site, not in the administrator',
         [false, true, true],
         [
@@ -359,6 +367,25 @@ if (!$included) {
         'Author Publish, Start Publishing tomorrow: Alice gets the link to edit it',
         true,
         str_contains($r['mails']['alice@example.invalid'] ?? '', 'a_id=' . $d)
+    );
+
+    // Published, but for the access level Super Users: Alice may not see it, so no link.
+    $e     = $article((int) $ids['categories']['notify'], (int) $ids['stages']['Review'], null, null, 'Special');
+    $query = $db->createQuery()
+        ->update($db->quoteName('#__content'))
+        ->set($db->quoteName('access') . ' = 6')
+        ->where($db->quoteName('id') . ' = :id')
+        ->bind(':id', $e, ParameterType::INTEGER);
+    $db->setQuery($query)->execute();
+    $r = $transition($e, (int) $t['Author Publish [test]']);
+    $check(
+        'Author Publish, access level Super Users: Alice (an Author) gets the mail, without a link',
+        [true, false, false],
+        [
+            isset($r['mails']['alice@example.invalid']),
+            str_contains($r['mails']['alice@example.invalid'] ?? '', 'Open it on the site'),
+            str_contains($r['mails']['alice@example.invalid'] ?? '', 'Open it in the administrator'),
+        ]
     );
 
     echo "Nobody chosen gets it (discussion 47078): the Super Users do:\n";

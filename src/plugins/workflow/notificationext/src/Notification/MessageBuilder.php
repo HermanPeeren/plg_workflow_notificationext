@@ -22,7 +22,7 @@ namespace Yepr\Plugin\Workflow\Notificationext\Notification;
  *   here: titles and names can contain "<".
  * - The values of the mail template's tags. Those are left as they are: the mail
  *   template escapes them in an HTML mail (TransitionMail::UNSAFE_TAGS). The link to the
- *   item depends on the receiver: in the administrator, or on the site.
+ *   item depends on what the receiver may do with it (ItemAccess).
  *
  * The extra text of the transition may be a language key; it is translated too.
  */
@@ -38,7 +38,8 @@ final class MessageBuilder
 
 	public function __construct(
 		private readonly Notice $notice,
-		private readonly string $text
+		private readonly string $text,
+		private readonly ItemAccess $access
 	) {
 	}
 
@@ -78,18 +79,26 @@ final class MessageBuilder
 	/**
 	 * The values of the mail template's tags (TransitionMail::TAGS), not escaped.
 	 *
-	 * The link depends on the receiver. Who may log in to the administrator gets the link
-	 * there, in the block {ADMIN}...{/ADMIN}. Anybody else gets the link on the site, in
-	 * the block {SITE}...{/SITE}: the item's page when it is published, or else, for its
-	 * author, the page to edit it there. A block without a link is left out: com_mails
-	 * repeats a block for each entry of a list, so an empty list removes it.
+	 * The link depends on what the receiver may do, as in core's "New Article Submitted"
+	 * email (plg_content_joomla):
+	 *
+	 * - who may log in to the administrator and manage the component: the item there, in
+	 *   the block {ADMIN}...{/ADMIN};
+	 * - else, in the block {SITE}...{/SITE}: the item's page when it is published and its
+	 *   access level is one of the receiver's view levels; the page to edit it on the site
+	 *   when it is not published and the receiver may edit it;
+	 * - anybody else: no link.
+	 *
+	 * A block without a link is left out: com_mails repeats a block for each entry of a
+	 * list, so an empty list removes it.
 	 *
 	 * @return  array<string, string|list<array<string, string>>>
 	 */
 	public function templateData(Translator $translator, Recipient $receiver): array
 	{
-		$adminUrl = $receiver->backendAccess ? $this->notice->itemAdminUrl : '';
-		$siteUrl  = $receiver->backendAccess ? '' : $this->siteUrl($receiver);
+		$manages  = $this->access->mayManage($receiver, self::component($this->notice->asset));
+		$adminUrl = $manages ? $this->notice->itemAdminUrl : '';
+		$siteUrl  = $manages ? '' : $this->siteUrl($receiver);
 
 		// In the order of TransitionMail::TAGS: the texts others write last.
 		return [
@@ -109,15 +118,29 @@ final class MessageBuilder
 	}
 
 	/**
-	 * The link on the site for a receiver without access to the administrator.
+	 * The link on the site for a receiver who may not manage the component.
 	 */
 	private function siteUrl(Recipient $receiver): string
 	{
 		if ($this->notice->itemSiteUrl !== '') {
-			return $this->notice->itemSiteUrl;
+			return $this->access->mayView($receiver, $this->notice->accessLevel) ? $this->notice->itemSiteUrl : '';
 		}
 
-		return $receiver->id === $this->notice->authorId ? $this->notice->itemSiteEditUrl : '';
+		if ($this->notice->itemSiteEditUrl === '') {
+			return '';
+		}
+
+		return $this->access->mayEdit($receiver, $this->notice->asset, $this->notice->authorId) ? $this->notice->itemSiteEditUrl : '';
+	}
+
+	/**
+	 * com_content.article.7 → com_content
+	 */
+	private static function component(string $asset): string
+	{
+		$dot = strpos($asset, '.');
+
+		return $dot === false ? '' : substr($asset, 0, $dot);
 	}
 
 	private function title(Translator $translator): string

@@ -177,8 +177,7 @@ final class DatabaseUserDirectory implements UserDirectory
 				(string) $user->getParam('language', ''),
 				$this->defaultLanguage,
 				$this->installedLanguages
-			),
-			(bool) $user->authorise('core.login.admin')
+			)
 		);
 	}
 

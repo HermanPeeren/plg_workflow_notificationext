@@ -38,13 +38,18 @@ word: [discussion 47078](https://github.com/joomla/joomla-cms/discussions/47078)
   `{TITLE}`, `{TRANSITION}`, `{STAGE}`, `{ACTOR}`, `{RECEIVER}`, `{TEXT}`,
   `{SITENAME}`, `{SITEURL}`, and the links below. (Joomla's own plugin has no mail
   template: [discussion 47076](https://github.com/joomla/joomla-cms/discussions/47076).)
-- **The link to the item** depends on the receiver:
-  - who may log in to the administrator gets the link there: the block
-    `{ADMIN}...{ITEM_ADMIN_URL}...{/ADMIN}`;
-  - anybody else gets a link on the site: the block `{SITE}...{ITEM_SITE_URL}...{/SITE}`.
-    For an article that is published after the transition, its page; before that, its
-    author gets the page to edit it on the site (Authors may edit their own articles).
-    Others, and items of other components, get no link: the block is left out.
+- **The link to the item** depends on what the receiver may do with it, as in Joomla's
+  own "New Article Submitted" email
+  ([joomla-cms#46519](https://github.com/joomla/joomla-cms/pull/46519)):
+  - who may log in to the administrator and manage the component gets the link there:
+    the block `{ADMIN}...{ITEM_ADMIN_URL}...{/ADMIN}`. For an article, the list of
+    articles filtered on its ID (opening it checks nothing out); for other components,
+    their edit task.
+  - anybody else gets a link on the site, in the block `{SITE}...{ITEM_SITE_URL}...{/SITE}`:
+    for an article that is published after the transition, its page, if its access level
+    is one of the receiver's; before that, the page to edit it on the site, if the
+    receiver may edit it (Edit, or Edit Own as its author).
+  - Others, and items of other components, get no link: the block is left out.
 
   Whether the article is published after the transition comes from Workflow -
   Publishing's setting in the same transition, or else from the article's state.
@@ -115,11 +120,13 @@ Requires Joomla 6.1 or later and PHP 8.3 or later.
 - Managers cannot receive private messages by default: they have no access to Private
   Messages. Use email or "private message, else email" for them, or give the group that
   access.
-- A link on the site only for articles. A published article's page only opens for a
-  receiver whose access level allows it. An article counts as published when the
+- A link on the site only for articles. An article counts as published when the
   transition publishes it (with Workflow - Publishing enabled) or it is published, and
-  its Start / Finish Publishing dates allow it now; otherwise its author gets the link to
-  edit it.
+  its Start / Finish Publishing dates allow it now; otherwise who may edit it gets the
+  link to edit it.
+- The permissions are those of the item's own asset and the component; a workflow
+  stage's permissions are not looked at. A link gives no access by itself: the page
+  checks again when it is opened.
 - The links use the site's URL from the request, unless `$live_site` is set in
   configuration.php. Set it on a production site, so a forged Host header can't change
   the links in notifications.

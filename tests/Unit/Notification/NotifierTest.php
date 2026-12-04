@@ -8,6 +8,7 @@ use PHPUnit\Framework\TestCase;
 use Yepr\Plugin\Workflow\Notificationext\Notification\Notifier;
 use Yepr\Plugin\Workflow\Notificationext\Notification\Result;
 use Yepr\Plugin\Workflow\Notificationext\Notification\TransitionMail;
+use Yepr\Plugin\Workflow\Notificationext\Tests\Support\FakeItemAccess;
 use Yepr\Plugin\Workflow\Notificationext\Tests\Support\FakeTranslator;
 use Yepr\Plugin\Workflow\Notificationext\Tests\Support\FakeUserDirectory;
 use Yepr\Plugin\Workflow\Notificationext\Tests\Support\Notices;
@@ -46,7 +47,7 @@ final class NotifierTest extends TestCase
         $this->translators = FakeTranslator::withPluginStrings();
         $this->messages    = new RecordingMessageChannel();
         $this->emails      = new RecordingEmailChannel();
-        $this->notifier    = new Notifier($this->users, $this->translators, $this->messages, $this->emails);
+        $this->notifier    = new Notifier($this->users, $this->translators, $this->messages, $this->emails, new FakeItemAccess());
     }
 
     public function testSwitchedOffSendsNothingAndAsksNothing(): void

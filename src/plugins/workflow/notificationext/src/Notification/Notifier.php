@@ -27,7 +27,8 @@ final class Notifier
 		private readonly UserDirectory $users,
 		private readonly TranslatorFactory $translators,
 		private readonly MessageChannel $messages,
-		private readonly EmailChannel $emails
+		private readonly EmailChannel $emails,
+		private readonly ItemAccess $access
 	) {
 	}
 
@@ -74,7 +75,7 @@ final class Notifier
 			return new Result(itemsWithoutRecipients: 1);
 		}
 
-		$builder       = new MessageBuilder($notice, $options->text);
+		$builder       = new MessageBuilder($notice, $options->text, $this->access);
 		$messagesSent  = 0;
 		$emailsSent    = 0;
 		$messageErrors = [];
